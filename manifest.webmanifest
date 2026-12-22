@@ -1,0 +1,13 @@
+{
+  "name": "Mes habitudes",
+  "short_name": "Habitudes",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFF8F6",
+  "theme_color": "#FFF8F6",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

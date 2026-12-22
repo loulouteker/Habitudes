@@ -1,0 +1,1539 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mes habitudes</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Habitudes">
+<meta name="theme-color" content="#FFF8F6">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+
+:root{
+  /* Couleurs de l'Excel, rangées selon les rôles du guide */
+  --bg:#FFF8F6;            /* fond de l'app (fond des onglets Excel) */
+  --card:#FFFFFF;          /* cartes */
+  --strong:#73020C;        /* bouton +, logo, éléments forts (bordeaux) */
+  --accent:#A6032F;        /* liens, onglet actif, icônes (cramoisi) */
+  --graph:#D93D76;         /* graphiques, anneau (rose) */
+  --rose:#F2A7A7; --blush:#FBE7E3; --peach:#F2BFB3;
+  --ink:#3B1F24;           /* texte principal */
+  --muted:rgba(59,31,36,.58);
+  --sep:rgba(115,2,12,.13);
+  --press:#FBE7E3;
+  --off-bg:#EDEAE3; --off-ink:#B9B3A6;
+  --sport:#A6032F; --alim:#D93D76; --mental:#73020C; --other:#B9B3A6;
+  --ok:#3F7F3A; --wait:#E8962E; --bad:#C2554A;
+  --tab-off:#9A8C8F;
+  --font:-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{height:100%; margin:0; overflow:hidden; overscroll-behavior:none; background:var(--bg); color:var(--ink); font-family:var(--font); font-size:17px; -webkit-font-smoothing:antialiased; -webkit-text-size-adjust:100%}
+button,a,input,[role=button]{touch-action:manipulation}
+button{font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer}
+input{font:inherit; font-size:17px}
+.num,.val,time,.ring .lbl{font-variant-numeric:tabular-nums}
+:focus{outline:none} :focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:8px}
+
+/* Seul le contenu défile ; la barre du bas reste fixe */
+#scroller{position:fixed; inset:0; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain}
+.content{max-width:520px; margin:0 auto; padding:calc(env(safe-area-inset-top) + 6px) 16px calc(110px + env(safe-area-inset-bottom))}
+.content.notabs{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+
+/* En-tête : ligne de boutons, grand titre, statut */
+.topbar{display:flex; align-items:center; justify-content:space-between; min-height:44px}
+.back{display:inline-flex; align-items:center; gap:2px; color:var(--accent); font-size:17px; padding:6px 0; margin-left:-4px}
+.back svg{width:22px; height:22px}
+.gear{width:36px; height:36px; border-radius:50%; background:var(--card); display:grid; place-items:center; color:var(--accent); box-shadow:0 1px 2px rgba(115,2,12,.08); transition:transform .12s}
+.gear svg{width:20px; height:20px}
+.gear:active{transform:scale(.97)}
+.title{font-size:34px; font-weight:700; letter-spacing:-.02em; line-height:1.12; margin:2px 0 0; overflow-wrap:anywhere}
+.title-btn{display:inline-flex; align-items:center; gap:6px; text-align:left}
+.title-btn svg{width:22px; height:22px; color:var(--accent); flex:0 0 auto; margin-top:4px}
+.status{display:flex; align-items:center; gap:7px; font-size:15px; color:var(--muted); margin:3px 0 16px; min-height:20px}
+.status i{width:8px; height:8px; border-radius:50%; background:var(--ok); flex:0 0 auto}
+.status.wait i{background:var(--wait); animation:blink 1s infinite}
+.status.bad i{background:var(--bad)}
+@keyframes blink{50%{opacity:.25}}
+
+/* Sections, cartes, lignes de liste */
+.sec{font-size:13px; text-transform:uppercase; color:var(--muted); margin:24px 16px 7px; letter-spacing:.01em}
+.sec:first-child{margin-top:6px}
+.card{background:var(--card); border-radius:14px; overflow:hidden}
+.card + .card{margin-top:12px}
+.row{display:flex; align-items:center; gap:12px; min-height:52px; padding:8px 16px; position:relative; width:100%; text-align:left; transition:background .12s; cursor:pointer}
+.row.static{cursor:default}
+.row:not(.static):active{background:var(--press)}
+.row + .row::before{content:""; position:absolute; top:0; right:0; left:58px; height:.5px; background:var(--sep)}
+.row.noicon + .row.noicon::before,.card.plain .row + .row::before{left:16px}
+.tx{flex:1; min-width:0}
+.tx b{display:block; font-size:17px; font-weight:400; line-height:1.25}
+.tx small{display:block; font-size:13px; color:var(--muted); margin-top:2px; line-height:1.3}
+.val{font-size:17px; color:var(--muted); flex:0 0 auto; text-align:right}
+.chev{width:8px; height:14px; color:#C9B8BB; flex:0 0 auto}
+.ico{width:30px; height:30px; border-radius:7px; display:grid; place-items:center; color:#fff; flex:0 0 auto}
+.ico svg{width:18px; height:18px}
+.tag{display:inline-block; font-size:11px; font-weight:600; padding:1px 6px; border-radius:6px; margin-left:6px; vertical-align:1px}
+.tag.wait{background:rgba(232,150,46,.16); color:#A9610F}
+.row.done .tx b{color:var(--muted)}
+
+/* Coche ronde */
+.check{width:26px; height:26px; border-radius:50%; border:2px solid #E6D6D3; display:grid; place-items:center; flex:0 0 auto; transition:all .12s}
+.check svg{width:14px; height:14px; color:#fff; opacity:0; transform:scale(.5); transition:all .12s}
+.on > .check,.row.done > .check{background:var(--strong); border-color:var(--strong)}
+.on > .check svg,.row.done > .check svg{opacity:1; transform:none}
+
+/* Petits boutons dans une ligne : lien et séance */
+.mini{text-decoration:none; flex:0 0 auto; height:30px; min-width:30px; padding:0 9px; border-radius:15px; background:var(--blush); color:var(--accent); display:inline-flex; align-items:center; justify-content:center; gap:4px; font-size:13px; font-weight:600; transition:transform .12s}
+.mini svg{width:14px; height:14px}
+.mini:active{transform:scale(.92)}
+
+/* Contrôle segmenté */
+.seg{display:grid; grid-auto-columns:1fr; grid-auto-flow:column; background:rgba(115,2,12,.07); border-radius:9px; padding:2px}
+.seg button{font-size:13px; font-weight:600; padding:7px 0; border-radius:7px; color:var(--ink); transition:background .12s}
+.seg button.on{background:#fff; box-shadow:0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)}
+.seg button.today:not(.on){color:var(--graph)}
+
+/* Bande des jours */
+.days{display:flex; gap:6px; overflow-x:auto; scroll-snap-type:x proximity; margin:0 -16px 4px; padding:2px 16px 8px; scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:0 0 44px; scroll-snap-align:center; border-radius:12px; padding:7px 0 8px; text-align:center; background:var(--card); transition:transform .12s}
+.day:active{transform:scale(.97)}
+.day small{display:block; font-size:11px; color:var(--muted); font-weight:600}
+.day b{display:block; font-size:17px; margin:1px 0 5px; font-weight:600}
+.day .bar{height:3px; margin:0 9px; border-radius:2px; background:var(--blush); overflow:hidden}
+.day .bar span{display:block; height:100%; background:var(--graph)}
+.day.today b{color:var(--graph)}
+.day.sel{background:var(--strong); color:#fff}
+.day.sel small{color:rgba(255,255,255,.75)} .day.sel b{color:#fff} .day.sel .bar{background:rgba(255,255,255,.25)} .day.sel .bar span{background:#fff}
+
+/* Anneau et jauges */
+.hero{padding:22px 16px 20px; text-align:center}
+.ring{position:relative; margin:0 auto; width:196px; height:196px}
+.ring svg{display:block; transform:rotate(-90deg)}
+.ring .lbl{position:absolute; inset:0; display:grid; place-content:center; text-align:center}
+.ring .big{font-size:44px; font-weight:700; letter-spacing:-.02em; line-height:1}
+.ring .small{font-size:15px; color:var(--muted); margin-top:4px}
+.hero .msg{font-size:17px; margin-top:14px}
+.hero .sub{font-size:13px; color:var(--muted); margin-top:3px}
+.gauge{height:6px; border-radius:3px; background:var(--blush); overflow:hidden; margin-top:7px}
+.gauge span{display:block; height:100%; border-radius:3px}
+.chart{display:flex; align-items:flex-end; gap:2px; height:96px; padding:14px 16px 0}
+.chart div{flex:1; border-radius:3px 3px 1px 1px; background:var(--graph); min-height:2px}
+.chart div.future{background:var(--blush)} .chart div.today{background:var(--strong)}
+.axis{display:flex; justify-content:space-between; font-size:11px; color:var(--muted); padding:6px 16px 12px}
+
+/* Planning : frise noir et blanc */
+.plan-date{font-size:15px; color:var(--muted); margin:12px 4px 0}
+.ti{display:grid; grid-template-columns:48px 14px 1fr auto; gap:10px; align-items:center; min-height:48px; padding:6px 14px 6px 12px; position:relative}
+.ti time{font-size:15px; font-weight:600; color:var(--muted); text-align:right}
+.ti .pt{width:12px; height:12px; border-radius:50%; box-sizing:border-box; background:#fff; border:2px solid var(--ink); position:relative; z-index:1}
+.ti::after{content:""; position:absolute; left:75px; top:0; bottom:0; width:2px; background:var(--sep)}
+.ti:first-child::after{top:50%} .ti:last-child::after{bottom:50%} .ti:only-child::after{display:none}
+.ti .lab{font-size:17px; line-height:1.25}
+.ti .lab small{display:block; font-size:13px; color:var(--muted)}
+.ti .acts{display:flex; gap:6px}
+.ti.now{background:var(--blush)}
+.ti.now .pt{background:var(--ink)}
+.ti.now .lab b{display:block; font-size:11px; font-weight:700; color:var(--accent); letter-spacing:.05em; text-transform:uppercase}
+.ti.past .lab{color:var(--muted)}
+
+/* Objectifs */
+.weeks{display:grid; grid-template-columns:repeat(5,1fr); gap:6px; padding:0 16px 14px}
+.wk{padding:8px 0; border-radius:9px; background:rgba(115,2,12,.07); font-size:13px; font-weight:700; color:var(--muted); transition:transform .12s}
+.wk:active{transform:scale(.97)}
+.wk.cur{box-shadow:inset 0 0 0 1.5px var(--strong); color:var(--strong)}
+.wk.on{background:var(--strong); color:#fff; box-shadow:none}
+
+/* Calendrier (détail d'une habitude) */
+.cal{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; padding:14px}
+.cal .hd{text-align:center; font-size:12px; font-weight:600; color:var(--muted)}
+.cal button{aspect-ratio:1; border-radius:50%; font-size:15px; font-weight:600; background:#fff; box-shadow:inset 0 0 0 1.5px #E6D6D3; transition:transform .12s}
+.cal button:active{transform:scale(.92)}
+.cal button.off{background:var(--off-bg); box-shadow:none; color:var(--off-ink)}
+.cal button.done{background:var(--strong); box-shadow:none; color:#fff}
+.cal button.today{box-shadow:inset 0 0 0 2px var(--graph)}
+.cal button.done.today{box-shadow:inset 0 0 0 2px var(--graph), inset 0 0 0 4px #fff}
+.legend{display:flex; gap:14px; font-size:13px; color:var(--muted); padding:0 16px 14px}
+.legend i{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:-1px}
+
+/* Séance de sport */
+.ex{display:grid; grid-template-columns:30px 1fr; gap:12px; padding:12px 16px; position:relative}
+.ex + .ex::before{content:""; position:absolute; top:0; right:0; left:58px; height:.5px; background:var(--sep)}
+.exn{width:30px; height:30px; border-radius:7px; background:var(--accent); color:#fff; display:grid; place-items:center; font-size:14px; font-weight:700}
+.ex b{font-size:17px; font-weight:400}
+.exm{font-size:15px; font-weight:600; color:var(--accent); margin-top:2px}
+.ext{font-size:13px; color:var(--muted); margin-top:3px; line-height:1.4}
+.note{padding:14px 16px; font-size:15px; line-height:1.45}
+
+/* Boutons */
+.btn{display:block; width:100%; padding:15px; border-radius:14px; background:var(--strong); color:#fff; font-weight:600; font-size:17px; text-align:center; margin-top:14px; transition:transform .12s, opacity .12s}
+.btn:active{transform:scale(.97)}
+.btn.sec2{background:var(--card); color:var(--accent)}
+.btn.danger{background:var(--card); color:var(--bad)}
+.btn[disabled]{opacity:.45}
+.disclose{width:100%; margin-top:12px}
+
+/* Barre d'onglets */
+nav.tabs{position:fixed; left:0; right:0; bottom:0; z-index:10; display:grid; grid-template-columns:repeat(4,1fr); align-items:end;
+  padding:6px 4px calc(4px + env(safe-area-inset-bottom)); background:rgba(255,251,250,.88); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); border-top:.5px solid var(--sep)}
+nav.tabs button{display:flex; flex-direction:column; align-items:center; gap:2px; font-size:10px; font-weight:500; color:var(--tab-off); padding:2px 0}
+nav.tabs svg{width:26px; height:26px}
+nav.tabs button.on{color:var(--accent)}
+nav.tabs .plus{justify-self:center; width:60px; height:60px; border-radius:50%; background:var(--strong); color:#fff; display:grid; place-items:center; margin-top:-20px; margin-bottom:6px; box-shadow:0 6px 16px rgba(115,2,12,.32); transition:transform .12s; padding:0}
+nav.tabs .plus svg{width:28px; height:28px}
+nav.tabs .plus:active{transform:scale(.97)}
+
+/* Feuilles qui montent du bas */
+.sheet-bg{position:fixed; inset:0; z-index:30; background:rgba(0,0,0,.32); display:flex; align-items:flex-end; animation:fade .2s}
+.sheet{width:100%; max-width:520px; margin:0 auto; background:var(--bg); border-radius:12px 12px 0 0; max-height:92vh; overflow:auto; padding:0 16px calc(24px + env(safe-area-inset-bottom)); animation:up .26s cubic-bezier(.2,.8,.2,1)}
+.grab{width:36px; height:5px; border-radius:3px; background:#D9CCCA; margin:7px auto 4px}
+.sheet-h{display:grid; grid-template-columns:1fr auto 1fr; align-items:center; min-height:44px; margin-bottom:6px; position:sticky; top:0; background:var(--bg); z-index:1}
+.sheet-h .l{justify-self:start; color:var(--accent); font-size:17px}
+.sheet-h .c{font-weight:600; font-size:17px}
+.sheet-h .r{justify-self:end; color:var(--accent); font-size:17px; font-weight:600}
+.sheet-h .r[disabled]{color:#C9B8BB}
+.spin{width:20px; height:20px; border-radius:50%; border:2.5px solid var(--blush); border-top-color:var(--accent); animation:spin .8s linear infinite; display:inline-block}
+@keyframes up{from{transform:translateY(100%)}} @keyframes fade{from{opacity:0}} @keyframes spin{to{transform:rotate(360deg)}}
+
+/* Menu flottant (choix du mois) */
+.pop-bg{position:fixed; inset:0; z-index:25}
+.pop{position:absolute; min-width:220px; max-height:60vh; overflow:auto; background:#fff; border-radius:14px; box-shadow:0 10px 40px rgba(59,31,36,.22); animation:fade .15s}
+.pop .row{min-height:44px}
+.pop .row svg{width:18px; height:18px; color:var(--accent)}
+
+/* Message bref */
+.toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(96px + env(safe-area-inset-bottom)); z-index:40; background:rgba(0,0,0,.86); color:#fff; padding:11px 18px; border-radius:22px; font-size:15px; max-width:calc(100% - 32px); text-align:center; animation:fade .2s}
+
+/* Tirer pour actualiser */
+.ptr{position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 8px); z-index:20; width:34px; height:34px; margin-left:-17px; border-radius:50%; background:#fff; box-shadow:0 2px 10px rgba(59,31,36,.15); display:grid; place-items:center; opacity:0; pointer-events:none}
+.ptr .spin{width:18px; height:18px}
+
+/* Accueil, chargement */
+.welcome{text-align:center; padding:48px 8px 14px}
+.welcome img{width:84px; height:84px; border-radius:19px}
+.welcome h1{font-size:30px; font-weight:700; letter-spacing:-.02em; margin:18px 0 6px}
+.welcome p{color:var(--muted); margin:0 auto; max-width:320px; line-height:1.45; font-size:15px}
+.field{width:100%; padding:13px 14px; border-radius:12px; border:0; background:var(--card); color:var(--ink); font-size:17px}
+.code{font-family:ui-monospace,Menlo,monospace; font-size:13px; background:var(--blush); padding:10px 12px; border-radius:10px; overflow-wrap:anywhere; margin-top:6px}
+.steps{counter-reset:s; list-style:none; padding:14px 16px; margin:0}
+.steps li{counter-increment:s; position:relative; padding:2px 0 12px 38px; line-height:1.45; font-size:15px}
+.steps li::before{content:counter(s); position:absolute; left:0; top:0; width:26px; height:26px; border-radius:50%; background:var(--strong); color:#fff; font-weight:700; font-size:13px; display:grid; place-items:center}
+.empty{text-align:center; color:var(--muted); padding:28px 16px; font-size:15px}
+.bigspin{width:30px; height:30px; border-radius:50%; border:3px solid var(--blush); border-top-color:var(--accent); animation:spin .8s linear infinite; margin:80px auto 14px}
+.banner{padding:12px 16px; font-size:15px; display:flex; gap:10px; align-items:center; background:rgba(194,85,74,.1); border-radius:14px; margin-bottom:12px}
+.banner button{margin-left:auto; color:var(--accent); font-weight:600; white-space:nowrap}
+
+/* Verrouillage */
+.lock{position:fixed; inset:0; z-index:50; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px)}
+.lock img{width:64px; height:64px; border-radius:15px}
+.lock h2{font-size:20px; font-weight:600; margin:16px 0 14px}
+.dots{display:flex; gap:18px; margin-bottom:34px}
+.dots i{width:13px; height:13px; border-radius:50%; box-shadow:inset 0 0 0 1.5px var(--strong)}
+.dots i.on{background:var(--strong)}
+.dots.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-10px)} 40%,80%{transform:translateX(10px)}}
+.pad{display:grid; grid-template-columns:repeat(3,78px); gap:16px 24px}
+.pad button{width:78px; height:78px; border-radius:50%; background:rgba(115,2,12,.07); font-size:32px; font-weight:400; transition:background .12s}
+.pad button:active{background:var(--rose)}
+.pad button.txt{background:none; font-size:15px; color:var(--accent)}
+.pad button.txt:active{background:none; opacity:.6}
+.lock .forgot{margin-top:26px; color:var(--accent); font-size:15px}
+
+/* Tailles d'écran */
+@media (max-width:360px){
+  .title{font-size:30px} .ring{width:168px; height:168px} .ring .big{font-size:38px}
+  .pad{grid-template-columns:repeat(3,70px); gap:14px 20px} .pad button{width:70px; height:70px}
+}
+@media (min-width:700px){
+  .content{max-width:680px}
+  .sheet{border-radius:12px; margin-bottom:auto; margin-top:auto; max-height:80vh}
+  .sheet-bg{align-items:center}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+
+.wdb{flex:0 0 auto; width:40px; height:40px; border-radius:10px; background:var(--strong); color:#fff; font-size:13px; font-weight:700; display:grid; place-items:center}
+.wdb.rest{background:#F3EFEA; color:#8C6B70}
+.row.restrow .tx b{color:var(--muted)}
+.row.hl{background:var(--blush)}
+.row + .row.wk-pad::before{left:68px}
+.todaytag{flex:0 0 auto; font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+/* Lecture et modification minimale d'un fichier .xlsx (sans toucher à la mise en forme). */
+(function (global) {
+  'use strict';
+
+  const MONTHS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
+  const MONTHS_FR = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+  const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+
+  function colToNum(col) { let n = 0; for (const ch of col) n = n * 26 + (ch.charCodeAt(0) - 64); return n; }
+  function numToCol(n) { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+  function splitAddr(a) { const m = /^([A-Z]+)(\d+)$/.exec(a); return { col: colToNum(m[1]), row: +m[2] }; }
+
+  const parseXml = (s) => new DOMParser().parseFromString(s, 'application/xml');
+  const byTag = (el, tag) => Array.from(el.getElementsByTagNameNS('*', tag));
+  const textOf = (el) => byTag(el, 't').filter((t) => !t.closest || !hasAncestor(t, 'rPh')).map((t) => t.textContent).join('');
+  function hasAncestor(el, name) { let p = el.parentNode; while (p && p.nodeType === 1) { if (p.localName === name) return true; p = p.parentNode; } return false; }
+
+  function resolvePath(base, target) {
+    if (target.startsWith('/')) return target.slice(1);
+    const parts = base.split('/'); parts.pop();
+    for (const seg of target.split('/')) { if (seg === '..') parts.pop(); else if (seg !== '.') parts.push(seg); }
+    return parts.join('/');
+  }
+
+  async function openWorkbook(buf) {
+    const zip = await JSZip.loadAsync(buf);
+    const wbXml = await zip.file('xl/workbook.xml').async('string');
+    const relsXml = await zip.file('xl/_rels/workbook.xml.rels').async('string');
+    const rels = {};
+    byTag(parseXml(relsXml), 'Relationship').forEach((r) => { rels[r.getAttribute('Id')] = resolvePath('xl/workbook.xml', r.getAttribute('Target')); });
+    const sheets = byTag(parseXml(wbXml), 'sheet').map((s) => ({
+      name: s.getAttribute('name'),
+      path: rels[s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || s.getAttribute('r:id')],
+    }));
+    let sst = [];
+    const sstFile = zip.file('xl/sharedStrings.xml');
+    if (sstFile) sst = byTag(parseXml(await sstFile.async('string')), 'si').map(textOf);
+    return { zip, sheets, sst, cache: {} };
+  }
+
+  async function readSheet(wb, name) {
+    if (wb.cache[name]) return wb.cache[name];
+    const sh = wb.sheets.find((s) => s.name === name);
+    if (!sh) return null;
+    const xml = await wb.zip.file(sh.path).async('string');
+    const cells = {};
+    byTag(parseXml(xml), 'c').forEach((c) => {
+      const r = c.getAttribute('r'); if (!r) return;
+      const t = c.getAttribute('t');
+      const vEl = byTag(c, 'v')[0]; const fEl = byTag(c, 'f')[0];
+      let v = null;
+      if (t === 's') v = vEl ? wb.sst[+vEl.textContent] ?? '' : '';
+      else if (t === 'inlineStr') v = textOf(c);
+      else if (t === 'str' || t === 'e') v = vEl ? vEl.textContent : '';
+      else if (t === 'b') v = vEl ? vEl.textContent === '1' : null;
+      else if (vEl) v = Number(vEl.textContent);
+      const cell = { v };
+      if (fEl) cell.f = fEl.textContent;
+      if (v !== null || fEl) cells[r] = cell;
+    });
+    wb.cache[name] = cells;
+    return cells;
+  }
+
+  /* ---------- Modèle métier ---------- */
+  const isX = (cell) => !!cell && typeof cell.v === 'string' && cell.v.trim().toLowerCase() === 'x';
+  const str = (cell) => (cell && cell.v != null ? String(cell.v).trim() : '');
+  const excelWeekday = (date) => ((date.getDay() + 6) % 7) + 1; // lundi = 1
+  const DAY_NAMES = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+
+  /* Heures : « 7h00 », « 7:00 », « 14h » ou une heure Excel (fraction de jour) → « 7h00 » */
+  function fmtTime(cell) {
+    if (!cell || cell.v == null || cell.v === '') return '';
+    if (typeof cell.v === 'number') {
+      if (cell.v > 0 && cell.v < 1) { const m = Math.round(cell.v * 1440); return Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); }
+      return '';
+    }
+    const m = /^(\d{1,2})\s*[h:]\s*(\d{0,2})/i.exec(String(cell.v).trim());
+    return m ? +m[1] + 'h' + (m[2] || '00').padStart(2, '0') : '';
+  }
+  const timeMinutes = (t) => { const m = /^(\d{1,2})h(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : 9999; };
+
+  /* Repère les colonnes d'après leurs titres : l'app suit le fichier même si on déplace des colonnes */
+  function indexText(cells) {
+    const where = {};
+    for (const [a, c] of Object.entries(cells)) {
+      if (typeof c.v !== 'string' || !c.v.trim()) continue;
+      const k = norm(c.v); const { col, row } = splitAddr(a);
+      (where[k] = where[k] || []).push({ row, col });
+    }
+    return (k, filter = () => true) => (where[norm(k)] || []).filter(filter).sort((x, y) => x.row - y.row || x.col - y.col)[0];
+  }
+
+  function layout(cells) {
+    const first = indexText(cells);
+    const at = (row, col) => cells[numToCol(col) + row];
+    const right = (lbl, test) => { const p = first(lbl, (x) => x.row <= 8); if (!p) return null; for (let c = p.col + 1; c <= p.col + 6; c++) { const v = at(p.row, c); if (v && test(v)) return v; } return null; };
+    const mCell = right('Mois', (v) => MONTHS.includes(norm(v.v)));
+    const yCell = right('Année', (v) => typeof v.v === 'number');
+    if (!mCell || !yCell) return null;
+
+    const nameH = first('Suivi des habitudes'); if (!nameH) return null;
+    const R = nameH.row; const inRow = (k) => first(k, (x) => x.row === R);
+    const timeH = inRow('Heure'), domH = inRow('Domaine'), objH = inRow('Objectif'), planH = inRow('Jours prévus');
+    if (!domH || !objH || !planH) return null;
+    const scoreH = first('Score du jour', (x) => x.row > R);
+    const weekH = first('Habitudes hebdomadaires', (x) => x.row > R);
+    const L = {
+      monthIdx: MONTHS.indexOf(norm(mCell.v)), year: yCell.v,
+      sectionCol: Math.min(timeH ? timeH.col : nameH.col, nameH.col) - 1,
+      timeCol: timeH ? timeH.col : null, nameCol: nameH.col, domainCol: domH.col, objCol: objH.col,
+      day1: objH.col + 1, plan1: planH.col,
+      firstRow: R + 2, lastRow: scoreH ? scoreH.row - 1 : R + 28,
+    };
+    if (weekH) {
+      const W = weekH.row; const wRow = (k) => first(k, (x) => x.row === W);
+      const sem = [1, 2, 3, 4, 5].map((i) => wRow('Sem. ' + i)).filter(Boolean).map((x) => x.col);
+      const mo = wRow('Habitudes à faire sur le mois');
+      const fait = first('Fait ?', (x) => x.row >= W - 2 && x.row <= W + 1);
+      const wTime = wRow('Heure'), wDom = wRow('Domaine'), wObj = wRow('Objectif'), wPlan = wRow('Jours prévus');
+      L.weekly = { firstRow: W + 2, lastRow: W + 6, nameCol: weekH.col, timeCol: wTime ? wTime.col : null, domainCol: wDom ? wDom.col : weekH.col + 2, objCol: wObj ? wObj.col : null, plan1: wPlan ? wPlan.col : null, sem };
+      if (mo && fait) L.monthly = { firstRow: W + 2, lastRow: W + 6, labelCol: mo.col, doneCol: fait.col };
+      // Tableau « Habitudes du mois » séparé, sous les hebdomadaires
+      const mH = first('Habitudes du mois', (x) => x.row > W);
+      if (mH) {
+        const M = mH.row; const mRow = (k) => first(k, (x) => x.row === M);
+        const f = mRow('Fait ?'), mt = mRow('Heure'), md = mRow('Domaine'), ms = mRow('Semaine'), mp = mRow('Jours prévus');
+        if (f) L.monthly = { firstRow: M + 2, lastRow: M + 6, labelCol: mH.col, doneCol: f.col, timeCol: mt ? mt.col : null, domainCol: md ? md.col : null, weekCol: ms ? ms.col : null, plan1: mp ? mp.col : null };
+      }
+    }
+    return L;
+  }
+
+  function trackerModel(cells, sheetName, L, links) {
+    const { monthIdx, year } = L;
+    const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+    const weekdays = [];
+    for (let d = 1; d <= daysInMonth; d++) weekdays.push(excelWeekday(new Date(year, monthIdx, d)));
+    const countWeekday = (wd) => weekdays.filter((w) => w === wd).length;
+    const C = (col, row) => cells[numToCol(col) + row];
+    const linkOf = (name, time) => (links && (links[norm(name) + '|' + time] || links[norm(name)])) || '';
+
+    const habits = []; let section = '';
+    for (let r = L.firstRow; r <= L.lastRow; r++) {
+      if (str(C(L.sectionCol, r))) section = str(C(L.sectionCol, r));
+      const name = str(C(L.nameCol, r));
+      if (!name) continue;
+      const usual = L.timeCol ? fmtTime(C(L.timeCol, r)) : '';
+      const planned = [], times = [];
+      for (let i = 0; i < 7; i++) {
+        const c = C(L.plan1 + i, r); const v = c && c.v;
+        const on = v != null && v !== '' && v !== 0;
+        planned.push(on);
+        times.push(on ? (typeof v === 'string' && fmtTime(c)) || usual : '');
+      }
+      const checks = [];
+      for (let d = 1; d <= daysInMonth; d++) checks.push(isX(C(L.day1 + d - 1, r)));
+      habits.push({ row: r, section, name, time: usual, domain: str(C(L.domainCol, r)), planned, times, checks, link: linkOf(name, usual) });
+    }
+
+    const weekly = []; const monthly = [];
+    const readDays = (r, plan1, usual) => {
+      const on = [], times = [];
+      for (let i = 0; i < 7; i++) { const c = C(plan1 + i, r); const v = c && c.v; const ok = v != null && v !== '' && v !== 0; on.push(ok); times.push(ok ? (typeof v === 'string' && fmtTime(c)) || usual : ''); }
+      return { on, times };
+    };
+    if (L.weekly) {
+      const W = L.weekly;
+      for (let r = W.firstRow; r <= W.lastRow; r++) {
+        const name = str(C(W.nameCol, r));
+        if (!name) continue;
+        const time = W.timeCol ? fmtTime(C(W.timeCol, r)) : '';
+        let days = [false, false, false, false, false, false, false], times = ['', '', '', '', '', '', ''], objective = 0;
+        if (W.plan1) ({ on: days, times } = readDays(r, W.plan1, time));
+        if (days.some(Boolean)) objective = Math.max(...days.map((on, i) => (on ? countWeekday(i + 1) : 0))); // = formule du fichier
+        else {
+          const e = W.objCol ? C(W.objCol, r) : null;
+          const m = e && e.f ? /\$?([A-Z]{1,3})\$?\d+/.exec(e.f) : null;
+          const idx = m ? colToNum(m[1]) - L.plan1 : -1;
+          if (idx >= 0 && idx < 7) { days[idx] = true; times[idx] = time; objective = countWeekday(idx + 1); }
+          else if (e && typeof e.v === 'number') objective = e.v;
+        }
+        const wd = days.indexOf(true);
+        weekly.push({ row: r, name, time, days, times, weekday: wd >= 0 ? wd + 1 : null, domain: str(C(W.domainCol, r)), objective, weeks: W.sem.map((col) => isX(C(col, r))), link: linkOf(name, time) });
+      }
+    }
+    if (L.monthly) {
+      const M = L.monthly;
+      for (let r = M.firstRow; r <= M.lastRow; r++) {
+        const task = str(C(M.labelCol, r)); if (!task) continue;
+        const time = M.timeCol ? fmtTime(C(M.timeCol, r)) : '';
+        let date = null, weekday = null, dtime = time;
+        if (M.plan1) {
+          const { on, times } = readDays(r, M.plan1, time);
+          const i = on.indexOf(true);
+          if (i >= 0) {
+            weekday = i + 1; dtime = times[i];
+            const wk = M.weekCol ? str(C(M.weekCol, r)) : '';
+            const occ = []; weekdays.forEach((w, k) => { if (w === weekday) occ.push(k + 1); });
+            if (norm(wk) === 'derniere') date = occ[occ.length - 1];
+            else if (+wk >= 1) date = occ[+wk - 1] || null; // même règle que la colonne « Date »
+          }
+        }
+        monthly.push({ row: r, name: task, done: isX(C(M.doneCol, r)), time: dtime, domain: M.domainCol ? str(C(M.domainCol, r)) : '', weekday, date, link: linkOf(task, time) });
+      }
+    }
+    const cols = { day1: L.day1, week: L.weekly ? L.weekly.sem.map(numToCol) : [], monthDone: L.monthly ? numToCol(L.monthly.doneCol) : null };
+    return { sheetName, monthIdx, monthName: MONTHS_FR[monthIdx], year, daysInMonth, weekdays, habits, weekly, monthly, cols, hasTimes: !!L.timeCol };
+  }
+
+  /* Liens (colonne « Lien ») de la liste commune, retrouvés par nom (+ heure) */
+  function linksModel(cells) {
+    if (!cells) return null;
+    const first = indexText(cells); const links = {};
+    const blocks = [first('Suivi des habitudes'), first('Habitudes hebdomadaires'), first('Habitudes du mois')].filter(Boolean);
+    for (const h of blocks) {
+      const lk = first('Lien', (x) => x.row === h.row); if (!lk) continue;
+      const tm = first('Heure', (x) => x.row === h.row);
+      for (let r = h.row + 1; r <= h.row + 80; r++) {
+        const name = str(cells[numToCol(h.col) + r]); const url = str(cells[numToCol(lk.col) + r]);
+        if (!name || !/^https?:\/\//i.test(url)) continue;
+        const time = tm ? fmtTime(cells[numToCol(tm.col) + r]) : '';
+        links[norm(name) + '|' + time] = links[norm(name) + '|' + time] || url;
+        links[norm(name)] = links[norm(name)] || url;
+      }
+    }
+    return links;
+  }
+
+  /* Onglet « Programme sportif » : la séance de chaque jour et ses exercices */
+  function sportModel(cells) {
+    if (!cells) return null;
+    const first = indexText(cells); const C = (col, row) => cells[numToCol(col) + row];
+    const days = {};
+    const jh = first('Jour'); const sh = jh && first('Séance', (x) => x.row === jh.row);
+    if (jh && sh) {
+      const du = first('Durée', (x) => x.row === jh.row), ob = first('Objectif principal', (x) => x.row === jh.row);
+      for (let r = jh.row + 1; r <= jh.row + 9; r++) {
+        const d = DAY_NAMES.indexOf(norm(str(C(jh.col, r)))); if (d < 0) continue;
+        days[d + 1] = { session: str(C(sh.col, r)), duration: du ? str(C(du.col, r)) : '', goal: ob ? str(C(ob.col, r)) : '', exercises: [], intro: '' };
+      }
+    }
+    // Blocs « Lundi · Barre au sol », puis un tableau Exercice / Séries / Répétitions / Repos / Conseil
+    const rows = Object.keys(cells).map(splitAddr).reduce((m, x) => Math.max(m, x.row), 0);
+    for (let r = 1; r <= rows; r++) {
+      const t = str(C(2, r)); const m = /^(\S+)\s*·\s*(.+)$/.exec(t);
+      if (!m) continue;
+      const d = DAY_NAMES.indexOf(norm(m[1])); if (d < 0) continue;
+      const day = days[d + 1] = days[d + 1] || { session: m[2], duration: '', goal: '', exercises: [] };
+      day.intro = ''; for (let c = 3; c <= 6 && !day.intro; c++) day.intro = str(C(c, r));
+      let hr = r + 1; while (hr <= r + 2 && norm(str(C(2, hr))) !== 'exercice') hr++;
+      if (norm(str(C(2, hr))) !== 'exercice') continue;
+      const hcol = (k) => { for (let c = 2; c <= 12; c++) if (norm(str(C(c, hr))).startsWith(norm(k))) return c; return null; };
+      const cs = hcol('Séries'), cr = hcol('Répétitions'), cp = hcol('Repos'), ct = hcol('Conseil');
+      day.exercises = [];
+      for (let e = hr + 1; e <= hr + 40; e++) {
+        const name = str(C(2, e)); if (!name) break;
+        day.exercises.push({ name, sets: cs ? str(C(cs, e)) : '', reps: cr ? str(C(cr, e)) : '', rest: cp ? str(C(cp, e)) : '', tip: ct ? str(C(ct, e)) : '' });
+      }
+    }
+    // Conseils « Pour progresser en douceur » : libellé → texte
+    const tips = {}; const ph = first('Pour progresser en douceur');
+    if (ph) for (let r = ph.row + 1; r <= ph.row + 15; r++) { const k = str(C(ph.col, r)); if (!k) continue; let v = ''; for (let c = ph.col + 1; c <= ph.col + 4 && !v; c++) v = str(C(c, r)); if (v) tips[norm(k)] = { label: k, text: v }; }
+    return Object.keys(days).length ? { days, tips } : null;
+  }
+
+  function planningModel(cells) {
+    if (!cells) return null;
+    const blocks = [];
+    const cols = {};
+    Object.keys(cells).forEach((a) => { const { col, row } = splitAddr(a); (cols[col] = cols[col] || []).push(row); });
+    Object.entries(cols).forEach(([col, rows]) => {
+      rows.sort((a, b) => a - b); let cur = null;
+      rows.forEach((row) => {
+        const text = str(cells[numToCol(+col) + row]); if (!text) return;
+        const head = /^jour\s*\d+\s*[·.\-:]\s*(\S+)/i.exec(text);
+        if (head || /^notes/i.test(text)) {
+          cur = { title: text, weekday: head ? norm(head[1]) : 'notes', items: [], row, col: +col };
+          blocks.push(cur);
+        } else if (cur) {
+          const m = /^(\d{1,2}h\d{0,2})\s*[·\-–:]\s*(.+)$/.exec(text);
+          cur.items.push(m ? { time: m[1], label: m[2] } : { time: '', label: text });
+        }
+      });
+    });
+    return { title: str(cells.B2), blocks };
+  }
+
+  async function buildModel(wb) {
+    const find = (re) => wb.sheets.find((s) => re.test(norm(s.name)));
+    const habSheet = find(/^habitudes$/), sportSheet = find(/programme sportif/), planSheet = find(/planning/);
+    const links = habSheet ? linksModel(await readSheet(wb, habSheet.name)) : null;
+    const trackers = [];
+    for (const s of wb.sheets) {
+      if (s === habSheet || s === sportSheet || s === planSheet) continue;
+      const cells = await readSheet(wb, s.name);
+      const L = cells && layout(cells);
+      if (L && L.monthIdx >= 0) trackers.push(trackerModel(cells, s.name, L, links));
+    }
+    const planning = planSheet ? planningModel(await readSheet(wb, planSheet.name)) : null;
+    const sport = sportSheet ? sportModel(await readSheet(wb, sportSheet.name)) : null;
+    return { version: 4, trackers, planning, sport };
+  }
+
+  /* ---------- Écriture d'une cellule dans le XML, sans rien toucher d'autre ---------- */
+  function escapeXml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  function setCell(xml, addr, value) {
+    const { col, row } = splitAddr(addr);
+    const newCell = (attrs) => {
+      const s = /\ss="(\d+)"/.exec(attrs || '');
+      const sAttr = s ? ` s="${s[1]}"` : '';
+      return value ? `<c r="${addr}"${sAttr} t="inlineStr"><is><t>${escapeXml(value)}</t></is></c>` : `<c r="${addr}"${sAttr}/>`;
+    };
+    // 1) la cellule existe
+    const cellRe = new RegExp(`<c r="${addr}"((?:\\s[^>]*?)?)(\\/>|>[\\s\\S]*?<\\/c>)`);
+    if (cellRe.test(xml)) return xml.replace(cellRe, (_, attrs) => newCell(attrs));
+    if (!value) return xml; // rien à effacer
+    // 2) la ligne existe
+    const rowRe = new RegExp(`<row r="${row}"((?:\\s[^>]*?)?)(\\/>|>([\\s\\S]*?)<\\/row>)`);
+    const rm = rowRe.exec(xml);
+    if (rm) {
+      const attrs = rm[1]; const inner = rm[3] || '';
+      const cells = []; const re = /<c r="([A-Z]+)\d+"[\s\S]*?(?:\/>|<\/c>)/g; let m;
+      let insertAt = inner.length;
+      while ((m = re.exec(inner))) { if (colToNum(m[1]) > col) { insertAt = m.index; break; } }
+      const newInner = inner.slice(0, insertAt) + newCell('') + inner.slice(insertAt);
+      return xml.slice(0, rm.index) + `<row r="${row}"${attrs}>${newInner}</row>` + xml.slice(rm.index + rm[0].length);
+    }
+    // 3) créer la ligne à la bonne place
+    const sd = /<sheetData\s*\/>|<sheetData>([\s\S]*?)<\/sheetData>/.exec(xml);
+    if (!sd) throw new Error('Structure de feuille non reconnue');
+    const inner = sd[1] || ''; const re = /<row r="(\d+)"/g; let m; let insertAt = inner.length;
+    while ((m = re.exec(inner))) { if (+m[1] > row) { insertAt = m.index; break; } }
+    const newInner = inner.slice(0, insertAt) + `<row r="${row}">${newCell('')}</row>` + inner.slice(insertAt);
+    return xml.slice(0, sd.index) + `<sheetData>${newInner}</sheetData>` + xml.slice(sd.index + sd[0].length);
+  }
+
+  /* edits : { "NomFeuille": { "F16": "x", "G16": "" } } */
+  async function applyEdits(buf, edits) {
+    const wb = await openWorkbook(buf);
+    for (const [sheetName, cellsMap] of Object.entries(edits)) {
+      const sh = wb.sheets.find((s) => s.name === sheetName);
+      if (!sh) continue;
+      let xml = await wb.zip.file(sh.path).async('string');
+      for (const [addr, val] of Object.entries(cellsMap)) xml = setCell(xml, addr, val);
+      wb.zip.file(sh.path, xml, { createFolders: false });
+    }
+    // Excel recalcule toutes les formules à l'ouverture
+    let wbXml = await wb.zip.file('xl/workbook.xml').async('string');
+    if (/<calcPr\b/.test(wbXml) && !/fullCalcOnLoad=/.test(wbXml)) wbXml = wbXml.replace(/<calcPr\b/, '<calcPr fullCalcOnLoad="1"');
+    else if (!/<calcPr\b/.test(wbXml)) {
+      const after = /<(oleSize|customWorkbookViews|pivotCaches|smartTagPr|smartTagTypes|webPublishing|fileRecoveryPr|webPublishObjects|extLst)\b|<\/workbook>/.exec(wbXml);
+      if (after) wbXml = wbXml.slice(0, after.index) + '<calcPr fullCalcOnLoad="1"/>' + wbXml.slice(after.index);
+    }
+    wb.zip.file('xl/workbook.xml', wbXml, { createFolders: false });
+    return wb.zip.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+  }
+
+  global.XL = { MODEL_VERSION: 4, timeMinutes, openWorkbook, buildModel, applyEdits, setCell, numToCol, colToNum, MONTHS_FR, norm, excelWeekday };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+/* Mes habitudes — application autonome : iPhone ⇄ OneDrive, sans serveur intermédiaire. */
+(function () {
+  'use strict';
+  const CFG = window.APP_CONFIG || {};
+  const VERSION = '2.1';
+  const GRAPH = 'https://graph.microsoft.com/v1.0';
+  const SCOPE = 'openid profile offline_access User.Read Files.ReadWrite';
+  const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const DAYS_SHORT = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+  const DAYS_LONG = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+  const MONTHS_LOWER = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  const DOMAIN_COLOR = { sport: 'var(--sport)', alimentation: 'var(--alim)', mental: 'var(--mental)' };
+
+  /* ---------- Stockage local (toujours protégé) ---------- */
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('hab.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { if (v === undefined || v === null) localStorage.removeItem('hab.' + k); else localStorage.setItem('hab.' + k, JSON.stringify(v)); } catch {} },
+  };
+
+  /* ---------- État ---------- */
+  const S = {
+    clientId: store.get('clientId', '') || CFG.clientId || '',
+    tenant: CFG.tenant || 'consumers',
+    tokens: store.get('tokens', null),
+    user: store.get('user', null),
+    file: store.get('file', null), // {id, name}
+    sheet: store.get('sheet', null),
+    model: (store.get('model', null) || {}).version === 4 ? store.get('model', null) : null,
+    loadedAt: store.get('loadedAt', 0),
+    pending: (store.get('model', null) || {}).version === 4 ? store.get('pending', {}) : {},
+    view: 'plan', day: null, planDay: null, sportDay: null,
+    showUnplanned: false, browse: null, detail: null, sheet2: null, monthsMenu: null, locked: false, lockEntry: '', scrollMemo: 0,
+    sync: 'idle', syncMsg: '', needLogin: false,
+    files: null, setupError: '', toast: '', loadStep: '', loadError: null, loadStarted: 0,
+  };
+  const now = () => new Date();
+  const redirectUri = () => new URL('./', location.href.split('#')[0].split('?')[0]).href;
+  const authBase = () => `https://login.microsoftonline.com/${S.tenant}/oauth2/v2.0`;
+
+  /* Requête réseau avec délai maximum : rien ne doit tourner indéfiniment */
+  async function fetchT(url, opts = {}, ms = 25000) {
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), ms);
+    try { return await fetch(url, { ...opts, signal: ctl.signal }); }
+    catch (e) { if (e.name === 'AbortError') { const t = new Error('timeout'); t.userMsg = 'OneDrive met trop de temps à répondre. Vérifiez votre connexion internet puis réessayez.'; t.detail = 'délai dépassé : ' + String(url).split('?')[0].slice(0, 80); throw t; } throw e; }
+    finally { clearTimeout(timer); }
+  }
+
+  /* ---------- Authentification Microsoft (OAuth 2 + PKCE, sans bibliothèque) ---------- */
+  const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const randomStr = (n = 48) => b64url(crypto.getRandomValues(new Uint8Array(n)));
+
+  async function startLogin(silent) {
+    const verifier = randomStr(48);
+    const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+    const state = randomStr(16);
+    store.set('pkce', { verifier, state, silent: !!silent, at: Date.now() });
+    const p = new URLSearchParams({
+      client_id: S.clientId, response_type: 'code', redirect_uri: redirectUri(), response_mode: 'query',
+      scope: SCOPE, state, code_challenge: challenge, code_challenge_method: 'S256',
+    });
+    if (silent) p.set('prompt', 'none'); else if (!S.user) p.set('prompt', 'select_account');
+    if (S.user && S.user.mail) p.set('login_hint', S.user.mail);
+    location.assign(`${authBase()}/authorize?${p}`);
+  }
+
+  async function handleRedirect() {
+    const q = new URLSearchParams(location.search);
+    if (!q.has('code') && !q.has('error')) return;
+    const pk = store.get('pkce', null); store.set('pkce', null);
+    history.replaceState(null, '', redirectUri());
+    if (q.has('error')) {
+      if (!(pk && pk.silent)) S.setupError = decodeURIComponent(q.get('error_description') || q.get('error')).split('\r')[0];
+      S.needLogin = true; return;
+    }
+    if (!pk || pk.state !== q.get('state')) { S.setupError = 'La connexion a expiré, recommencez.'; return; }
+    const body = new URLSearchParams({ client_id: S.clientId, grant_type: 'authorization_code', code: q.get('code'), redirect_uri: redirectUri(), code_verifier: pk.verifier, scope: SCOPE });
+    const r = await fetchT(`${authBase()}/token`, { method: 'POST', body });
+    const j = await r.json();
+    if (!r.ok) { S.setupError = (j.error_description || j.error || 'Connexion refusée').split('\r')[0]; return; }
+    saveTokens(j); S.needLogin = false;
+  }
+
+  function saveTokens(j) {
+    S.tokens = { at: j.access_token, exp: Date.now() + (j.expires_in - 120) * 1000, rt: j.refresh_token || (S.tokens && S.tokens.rt) };
+    store.set('tokens', S.tokens);
+  }
+
+  class NeedLogin extends Error {}
+  async function getToken() {
+    if (S.tokens && S.tokens.at && Date.now() < S.tokens.exp) return S.tokens.at;
+    if (S.tokens && S.tokens.rt) {
+      try {
+        const body = new URLSearchParams({ client_id: S.clientId, grant_type: 'refresh_token', refresh_token: S.tokens.rt, scope: SCOPE });
+        const r = await fetchT(`${authBase()}/token`, { method: 'POST', body });
+        if (r.ok) { saveTokens(await r.json()); return S.tokens.at; }
+        if (r.status >= 500) throw new Error('Microsoft indisponible');
+      } catch (e) { if (!navigator.onLine || e instanceof TypeError) throw e; }
+    }
+    S.tokens = null; store.set('tokens', null);
+    throw new NeedLogin();
+  }
+
+  /* Reconnexion : d'abord discrète (sans écran), sinon bouton « Se reconnecter ». */
+  function onNeedLogin() {
+    const last = store.get('silentTry', 0);
+    if (navigator.onLine && Date.now() - last > 5 * 60 * 1000) { store.set('silentTry', Date.now()); startLogin(true); return; }
+    S.needLogin = true; setSync('error', 'Reconnexion nécessaire'); render();
+  }
+
+  async function graph(path, opts = {}, retry = true) {
+    const token = await getToken();
+    const r = await fetchT(path.startsWith('http') ? path : GRAPH + path, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + token } });
+    if (r.status === 401 && retry) { S.tokens.exp = 0; return graph(path, opts, false); }
+    return r;
+  }
+  async function graphJson(path) { const r = await graph(path); if (!r.ok) throw httpError(r); return r.json(); }
+  function httpError(r) { const e = new Error('HTTP ' + r.status); e.status = r.status; return e; }
+
+  /* ---------- Fichier OneDrive ---------- */
+  async function downloadFile() {
+    let item, buf, lastErr = null;
+    for (let attempt = 0; attempt < 2 && !buf; attempt++) {
+      setStep('Connexion à OneDrive…');
+      item = await graphJson(`/me/drive/items/${S.file.id}`);
+      const dl = item['@microsoft.graph.downloadUrl'];
+      if (!dl) { lastErr = Object.assign(new Error('no-url'), { detail: 'OneDrive ne donne pas de lien de téléchargement' }); continue; }
+      setStep('Téléchargement du fichier…');
+      try { const r = await fetchT(dl, {}, 20000); if (r.ok) buf = await r.arrayBuffer(); else lastErr = Object.assign(httpError(r), { detail: 'téléchargement refusé (HTTP ' + r.status + ')' }); }
+      catch (e) { lastErr = e; if (!e.detail) e.detail = 'téléchargement bloqué : ' + (e.message || e.name); }
+    }
+    if (!buf) {
+      try { const r = await graph(`/me/drive/items/${S.file.id}/content`); if (r.ok) buf = await r.arrayBuffer(); else lastErr = httpError(r); }
+      catch (e) { if (e instanceof NeedLogin) throw e; lastErr = lastErr || e; }
+    }
+    if (!buf) { const e = lastErr || new Error('download'); e.userMsg = e.userMsg || "Impossible de télécharger le fichier depuis OneDrive."; throw e; }
+    if (item.name !== S.file.name) { S.file.name = item.name; store.set('file', S.file); }
+    return { buf, etag: item.eTag };
+  }
+
+  async function findFiles() {
+    const seen = new Map(); const errors = []; let ok = 0;
+    const add = (arr) => (arr || []).forEach((f) => { if (f.file && /\.xlsx$/i.test(f.name) && !seen.has(f.id)) seen.set(f.id, f); });
+    const tryGet = async (path, pick) => {
+      try { const j = await graphJson(path); ok++; add(pick(j)); }
+      catch (e) { if (e instanceof NeedLogin) throw e; if (e.status !== 404) errors.push(e.status || e.message); else ok++; }
+    };
+    for (const n of [...new Set([CFG.defaultFileName, 'Habitudes.xlsx', 'Suivi-habitudes.xlsx'].filter(Boolean))]) await tryGet(`/me/drive/root:/${encodeURIComponent(n)}`, (f) => [f]);
+    await tryGet(`/me/drive/root/children?$top=200`, (j) => j.value);
+    for (const q of ['habitudes', 'suivi', 'xlsx']) await tryGet(`/me/drive/root/search(q='${q}')?$top=100`, (j) => j.value);
+    if (!ok) { const e = new Error('graph'); e.userMsg = `OneDrive ne répond pas à l'application (erreur ${errors[0]}). Vérifiez que vous êtes connecté avec le bon compte Microsoft.`; throw e; }
+    return [...seen.values()].sort((a, b) => (b.lastModifiedDateTime || '').localeCompare(a.lastModifiedDateTime || ''));
+  }
+
+  /* Explorateur de dossiers OneDrive (ne dépend pas de l'index de recherche) */
+  async function browse(folder) {
+    S.browse = { stack: S.browse ? S.browse.stack : [], items: null };
+    if (folder === 'up') S.browse.stack.pop(); else if (folder) S.browse.stack.push(folder); else S.browse.stack = [];
+    render();
+    const cur = S.browse.stack[S.browse.stack.length - 1];
+    try {
+      const j = await graphJson(cur ? `/me/drive/items/${cur.id}/children?$top=200` : '/me/drive/root/children?$top=200');
+      S.browse.items = (j.value || []).filter((x) => x.folder || (x.file && /\.xlsx$/i.test(x.name)))
+        .sort((a, b) => (!!b.folder - !!a.folder) || a.name.localeCompare(b.name, 'fr'));
+      S.setupError = '';
+    } catch (e) {
+      if (e instanceof NeedLogin) return onNeedLogin();
+      S.browse.items = []; S.setupError = `Impossible d'ouvrir ce dossier OneDrive (erreur ${e.status || e.message}).`;
+    }
+    render();
+  }
+
+  async function load(silent) {
+    if (!S.file) return;
+    if (!navigator.onLine) { setSync('offline', 'Hors ligne'); if (!T()) S.loadError = { msg: 'Pas de connexion internet. Le fichier sera chargé dès le retour du réseau.', detail: '' }; render(); return; }
+    if (!silent || !S.model) setSync('loading', 'Actualisation…');
+    render();
+    S.loadError = null; S.loadStarted = Date.now();
+    try {
+      const { buf } = await downloadFile();
+      setStep('Lecture du fichier…');
+      let model;
+      try { model = await XL.buildModel(await XL.openWorkbook(buf)); }
+      catch (e) { throw Object.assign(e, { userMsg: "Le fichier a été téléchargé mais n'a pas pu être lu. Vérifiez que c'est bien un fichier Excel (.xlsx).", detail: e.message }); }
+      if (!model.trackers.length) throw Object.assign(new Error('format'), { userMsg: "Ce fichier ne contient pas d'onglet de suivi reconnu (il faut « Mois », « Année » et la colonne « Suivi des habitudes »)." });
+      setModel(model); S.loadError = null; setStep('');
+      setSync('ok', 'À jour');
+      if (Object.keys(S.pending).length) flush();
+    } catch (e) { handleError(e); }
+    render();
+  }
+
+  function setModel(model) {
+    applyPendingTo(model);
+    S.model = model; S.loadedAt = Date.now();
+    store.set('model', model); store.set('loadedAt', S.loadedAt);
+    if (!S.sheet || !model.trackers.some((t) => t.sheetName === S.sheet) || store.get('sheetAuto', -1) !== new Date().getMonth()) {
+      store.set('sheetAuto', new Date().getMonth());
+      const n = now(); const cur = model.trackers.find((t) => t.year === n.getFullYear() && t.monthIdx === n.getMonth()) || model.trackers.find((t) => t.monthIdx === n.getMonth());
+      S.sheet = (cur || model.trackers[model.trackers.length - 1]).sheetName; store.set('sheet', S.sheet);
+    }
+  }
+
+  function setStep(t) { S.loadStep = t; if (!T()) render(); }
+  function handleError(e) {
+    setStep('');
+    const msg = e instanceof NeedLogin ? '' : e.userMsg || (e.status === 401 || e.status === 403 ? "OneDrive refuse l'accès à ce fichier. Vérifiez que vous êtes connecté(e) avec le compte Microsoft qui contient le fichier, ou reconnectez-vous." : e.status === 404 ? "Le fichier n'est plus à cet emplacement sur OneDrive." : !navigator.onLine ? "Pas de connexion internet." : e instanceof TypeError ? "La connexion à OneDrive a échoué." : 'Erreur pendant la synchronisation.');
+    if (msg) S.loadError = { msg, detail: e.detail || (e.status ? 'HTTP ' + e.status : e.message || '') };
+    if (e instanceof NeedLogin) return onNeedLogin();
+    if (e.userMsg) { setSync('error', 'Non synchronisé'); if (T()) toast(e.userMsg, 4000); return; }
+    if (e.status === 404) { setSync('error', 'Fichier introuvable'); toast("Le fichier n'est plus à cet emplacement sur OneDrive. Choisissez-le à nouveau dans les réglages."); return; }
+    if (!navigator.onLine || e instanceof TypeError) { setSync('offline', 'Hors ligne'); return; }
+    setSync('error', 'Erreur de synchro'); console.error(e);
+  }
+
+  /* ---------- Écritures : file d'attente, envoi groupé, sans écraser les modifs faites ailleurs ---------- */
+  let flushTimer = null, flushing = false, again = false, retryTimer = null;
+  function queueEdit(sheet, addr, val) {
+    (S.pending[sheet] = S.pending[sheet] || {})[addr] = val;
+    store.set('pending', S.pending);
+    applyPendingTo(S.model); store.set('model', S.model);
+    render();
+    clearTimeout(flushTimer); flushTimer = setTimeout(flush, 1200);
+  }
+
+  async function flush() {
+    if (flushing) { again = true; return; }
+    if (!Object.keys(S.pending).length || !S.file) return;
+    if (!navigator.onLine) { setSync('offline', 'Hors ligne'); render(); return; }
+    flushing = true; clearTimeout(retryTimer);
+    setSync('saving', 'Enregistrement…'); render();
+    const snap = JSON.parse(JSON.stringify(S.pending));
+    try {
+      let done = false;
+      for (let i = 0; i < 4 && !done; i++) {
+        const { buf, etag } = await downloadFile();
+        const out = await XL.applyEdits(buf, snap);
+        const r = await graph(`/me/drive/items/${S.file.id}/content`, { method: 'PUT', headers: { 'Content-Type': XLSX_MIME, 'If-Match': etag }, body: out });
+        if (r.status === 412 || r.status === 409) continue; // modifié entre-temps : on recommence sur la version la plus récente
+        if (r.status === 423) { const e = new Error('locked'); e.locked = true; throw e; }
+        if (!r.ok) throw httpError(r);
+        for (const [sh, cells] of Object.entries(snap)) for (const [a, v] of Object.entries(cells)) {
+          if (S.pending[sh] && S.pending[sh][a] === v) delete S.pending[sh][a];
+          if (S.pending[sh] && !Object.keys(S.pending[sh]).length) delete S.pending[sh];
+        }
+        store.set('pending', S.pending);
+        setModel(await XL.buildModel(await XL.openWorkbook(out)));
+        done = true;
+      }
+      if (!done) throw new Error('conflict');
+      setSync('ok', 'Enregistré');
+    } catch (e) {
+      if (e.locked) { setSync('error', 'Fichier ouvert ailleurs'); toast("Le fichier est ouvert dans Excel : fermez-le sur l'ordinateur.", 4000); }
+      else handleError(e);
+      retryTimer = setTimeout(flush, 20000);
+    }
+    flushing = false; render();
+    if (again) { again = false; flush(); }
+  }
+
+  /* Reporte les modifications en attente dans le modèle affiché */
+  function applyPendingTo(model) {
+    if (!model) return;
+    for (const [sh, cells] of Object.entries(S.pending)) {
+      const t = model.trackers.find((x) => x.sheetName === sh); if (!t) continue;
+      for (const [addr, val] of Object.entries(cells)) {
+        const m = /^([A-Z]+)(\d+)$/.exec(addr); const col = m[1], row = +m[2], on = !!val;
+        if (!t.cols) continue;
+        if (col === t.cols.monthDone) { const it = t.monthly.find((x) => x.row === row); if (it) it.done = on; continue; }
+        const h = t.habits.find((x) => x.row === row);
+        if (h) { const d = XL.colToNum(col) - t.cols.day1 + 1; if (d >= 1 && d <= t.daysInMonth) h.checks[d - 1] = on; continue; }
+        const w = t.weekly.find((x) => x.row === row); const wi = t.cols.week.indexOf(col);
+        if (w && wi >= 0) w.weeks[wi] = on;
+      }
+    }
+  }
+
+  /* ---------- Calculs (identiques aux formules du fichier) ---------- */
+  const T = () => S.model && S.model.trackers.find((t) => t.sheetName === S.sheet);
+  const pct = (a, b) => (b ? Math.min(1, a / b) : 0);
+  function stats(t) {
+    const objective = (h) => t.weekdays.reduce((s, wd) => s + (h.planned[wd - 1] ? 1 : 0), 0);
+    const habits = t.habits.map((h) => ({ ...h, objective: objective(h), done: h.checks.filter(Boolean).length }));
+    const dailyDone = habits.reduce((s, h) => s + h.done, 0);
+    const dailyObj = habits.reduce((s, h) => s + h.objective, 0);
+    const weeklyDone = t.weekly.reduce((s, w) => s + w.weeks.filter(Boolean).length, 0);
+    const weeklyObj = t.weekly.reduce((s, w) => s + w.objective, 0);
+    const monthlyDone = t.monthly.filter((m) => m.done).length;
+    const global = (dailyDone + weeklyDone + monthlyDone) / ((dailyObj + weeklyObj + t.monthly.length) || 1);
+    const domains = ['Sport', 'Alimentation', 'Mental'].map((d) => {
+      const hs = habits.filter((h) => h.domain === d);
+      const obj = hs.reduce((s, h) => s + h.objective, 0);
+      return { name: d, value: obj ? hs.reduce((s, h) => s + h.done, 0) / obj : 0 };
+    });
+    const dayScore = (day) => {
+      const wd = t.weekdays[day - 1]; const planned = habits.filter((h) => h.planned[wd - 1]).length;
+      return planned ? habits.filter((h) => h.checks[day - 1]).length / planned : 0;
+    };
+    return { habits, dailyDone, dailyObj, weeklyDone, weeklyObj, monthlyDone, global, domains, dayScore };
+  }
+  const globalMsg = (v) => v >= 0.8 ? 'Mois exceptionnel, bravo ! 🎉' : v >= 0.5 ? 'Tu es sur la bonne voie, continue 💪' : v > 0 ? 'Chaque case compte, avance pas à pas ✨' : 'Nouveau mois, nouveau départ 🌱';
+  const habitMsg = (v) => v >= 0.9 ? "Bravo, c'est ancré ! 🎉" : v >= 0.6 ? 'Belle régularité, continue 💪' : v >= 0.3 ? 'Ça progresse, tiens bon ✨' : 'Une case à la fois, tu es lancé·e 🌱';
+  const dayMsg = (v, n) => n === 0 ? "Rien de prévu aujourd'hui, profite 🌿" : v >= 1 ? 'Journée complète, bravo ! 🎉' : v >= 0.6 ? 'Belle journée, continue 💪' : v > 0 ? 'Une case à la fois ✨' : 'On commence quand tu veux 🌱';
+  const isCurrentMonth = (t) => { const n = now(); return t.year === n.getFullYear() && t.monthIdx === n.getMonth(); };
+  const todayInMonth = (t) => (isCurrentMonth(t) ? now().getDate() : null);
+  const isFuture = (t, d) => new Date(t.year, t.monthIdx, d) > now();
+  const prettySection = (s) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : 'Autre');
+  const color = (d) => DOMAIN_COLOR[XL.norm(d)] || 'var(--other)';
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const P = (v) => Math.round(v * 100) + ' %';
+
+  /* ---------- Icônes (trait fin) ---------- */
+  const sv = (d, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const DAYS_SHORT_FULL = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  const ICON = {
+    check: sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 3.2),
+    chev: '<svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>',
+    back: sv('<path d="M15 5l-7 7 7 7"/>', 2.4),
+    down: sv('<path d="M6 9l6 6 6-6"/>', 2.4),
+    gear: sv('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', 1.8),
+    plan: sv('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 1.8),
+    today: sv('<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>', 1.8),
+    month: sv('<path d="M4 20V11M10 20V5M16 20v-6M22 20H2"/>', 1.8),
+    program: sv('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>', 1.8),
+    goals: sv('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>', 1.8),
+    plus: sv('<path d="M12 5v14M5 12h14"/>', 2.6),
+    play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
+    dumbbell: sv('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>', 2.2),
+    sport: sv('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>', 2.2),
+    alimentation: sv('<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>', 2),
+    mental: sv('<path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0l1.58 6.14a2 2 0 0 0 1.44 1.44l6.14 1.58a.5.5 0 0 1 0 .96l-6.14 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/>', 1.8),
+    other: sv('<circle cx="12" cy="12" r="4"/>', 2.2),
+    tick: sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.6),
+    lock: sv('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', 2),
+    file: sv('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>', 2),
+    folder: sv('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', 2),
+    refresh: sv('<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>', 2),
+    user: sv('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', 2),
+    key: sv('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/>', 2),
+  };
+  const domIcon = (d) => { const k = XL.norm(d); const key = ICON[k] ? k : 'other'; return `<span class="ico" style="background:${color(d)}">${ICON[key]}</span>`; };
+  const tinyIcon = (bg, svg) => `<span class="ico" style="background:${bg}">${svg}</span>`;
+  const ring = (v, inner, size = 196, stroke = 22) => {
+    const r = (size - stroke) / 2, c = 2 * Math.PI * r, w = Math.min(1, Math.max(0, v));
+    return `<div class="ring"><svg width="100%" height="100%" viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--blush)" stroke-width="${stroke}"/>${w > 0 ? `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--graph)" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - w)}" style="transition:stroke-dashoffset .5s"/>` : ''}</svg><div class="lbl">${inner}</div></div>`;
+  };
+  const gauge = (v, col) => `<div class="gauge"><span style="width:${Math.round(Math.min(1, v) * 100)}%;background:${col}"></span></div>`;
+
+  /* Moments de la journée : Matin < 11h30 ≤ Midi < 14h30 ≤ Après-midi < 18h30 ≤ Soir < 21h30 ≤ Nuit */
+  const MOMENTS = ['Matin', 'Midi', 'Après-midi', 'Soir', 'Nuit', 'Autre'];
+  function momentOf(time, fallback) {
+    const m = XL.timeMinutes(time);
+    if (m === 9999) { const f = MOMENTS.find((x) => XL.norm(x) === XL.norm(fallback)); return f || 'Autre'; }
+    return m < 690 ? 'Matin' : m < 870 ? 'Midi' : m < 1110 ? 'Après-midi' : m < 1290 ? 'Soir' : 'Nuit';
+  }
+  const groupByMoment = (items) => {
+    const g = []; items.forEach((it) => { const n = momentOf(it.time, it.fallback); let x = g.find((y) => y.name === n); if (!x) g.push((x = { name: n, items: [] })); x.items.push(it); });
+    return g.sort((a, b) => MOMENTS.indexOf(a.name) - MOMENTS.indexOf(b.name));
+  };
+
+  /* Habitudes hebdo / du mois prévues un jour donné (la n-ième occurrence du jour = « Sem. n ») */
+  const wkTimes = (w) => w.times || (w.weekday ? DAYS_LONG.map((_, i) => (i + 1 === w.weekday ? w.time : '')) : []);
+  const wkDays = (w) => w.days || DAYS_LONG.map((_, i) => i + 1 === w.weekday);
+  function extrasOn(t, d) {
+    if (!d) return [];
+    const wd = t.weekdays[d - 1], wi = Math.ceil(d / 7) - 1, out = [];
+    t.weekly.forEach((w) => { if (wkDays(w)[wd - 1] && wi < (t.cols.week || []).length) out.push({ kind: 'week', row: w.row, w: wi, addr: t.cols.week[wi] + w.row, name: w.name, domain: w.domain, link: w.link, time: wkTimes(w)[wd - 1] || w.time, done: w.weeks[wi], tag: 'hebdo · sem. ' + (wi + 1) }); });
+    t.monthly.forEach((m) => { if (m.date === d && t.cols.monthDone) out.push({ kind: 'monthly', row: m.row, addr: t.cols.monthDone + m.row, name: m.name, domain: m.domain, link: m.link, time: m.time, done: m.done, tag: 'du mois' }); });
+    return out.sort((a, b) => XL.timeMinutes(a.time) - XL.timeMinutes(b.time));
+  }
+  const extraAttrs = (x) => (x.kind === 'week' ? `data-act="week" data-row="${x.row}" data-w="${x.w}"` : `data-act="monthly" data-row="${x.row}"`);
+
+  /* Programme sportif : la séance prévue ce jour-là, pour la ligne « Sport » */
+  const isSportLine = (name) => /^(sport|seance|seance de sport)$/.test(XL.norm(name));
+  function sessionOf(wd) { const sp = S.model && S.model.sport; const d = sp && sp.days[wd]; return d && d.session && XL.norm(d.session) !== 'repos' ? d : null; }
+  const sessionLabel = (d) => [d.session, d.duration && d.duration !== '—' ? d.duration : ''].filter(Boolean).join(' · ');
+  const linkBtn = (url) => (url ? `<a class="mini" href="${esc(url)}" target="_blank" rel="noopener" data-act="link" aria-label="Ouvrir le lien">${ICON.play}</a>` : '');
+  const sportBtn = (wd) => `<button class="mini" data-act="sport" data-wd="${wd}" aria-label="Voir la séance">${ICON.dumbbell}<span>Séance</span></button>`;
+
+  /* Cases en attente d'envoi (hors ligne) */
+  const isWaiting = (t, addr) => !!(t && S.pending[t.sheetName] && addr in S.pending[t.sheetName]) && (S.sync === 'offline' || S.sync === 'error');
+  const waitTag = (t, addr) => (isWaiting(t, addr) ? '<span class="tag wait">en attente</span>' : '');
+
+  /* ---------- En-tête commun ---------- */
+  function statusLine() {
+    const hm = (ts) => new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const n = Object.values(S.pending).reduce((s, c) => s + Object.keys(c).length, 0);
+    let cls = '', txt = S.loadedAt ? 'À jour à ' + hm(S.loadedAt) : 'À jour';
+    if (S.sync === 'saving' || S.sync === 'loading') { cls = 'wait'; txt = 'Synchronisation…'; }
+    else if (S.sync === 'offline') { cls = 'bad'; txt = 'Hors ligne' + (n ? ` · ${n} en attente` : ''); }
+    else if (S.sync === 'error') { cls = 'bad'; txt = S.syncMsg && S.syncMsg !== 'Erreur' ? S.syncMsg : 'Non synchronisé'; }
+    return `<div class="status ${cls}" role="status"><i></i><span>${esc(txt)}</span></div>`;
+  }
+  function header(title, opts = {}) {
+    return `<div class="topbar">${opts.back ? `<button class="back" data-act="back">${ICON.back}<span>${esc(opts.back)}</span></button>` : '<span></span>'}
+      ${opts.gear !== false ? `<button class="gear" data-act="settings" aria-label="Réglages">${ICON.gear}</button>` : ''}</div>
+      ${opts.titleBtn ? `<button class="title title-btn" data-act="months" aria-haspopup="true">${esc(title)}${ICON.down}</button>` : `<h1 class="title">${esc(title)}</h1>`}
+      ${opts.status === false ? '<div style="height:14px"></div>' : statusLine()}`;
+  }
+
+  /* ---------- Planning ---------- */
+  function vPlan(t) {
+    const todayWd = XL.excelWeekday(now());
+    if (!S.planDay) S.planDay = todayWd;
+    const wd = S.planDay, n = now();
+    const date = new Date(n.getFullYear(), n.getMonth(), n.getDate() + (wd - todayWd));
+    const d = date.getFullYear() === t.year && date.getMonth() === t.monthIdx ? date.getDate() : null;
+    const items = [];
+    t.habits.forEach((h) => { if (h.planned[wd - 1]) { const sp = isSportLine(h.name) ? sessionOf(wd) : null; items.push({ time: h.times[wd - 1], label: h.name, link: h.link, fallback: h.section, sport: sp, sub: sp ? sessionLabel(sp) : '' }); } });
+    if (d) extrasOn(t, d).forEach((x) => items.push({ time: x.time, label: x.name, link: x.link, sub: x.tag }));
+    else t.weekly.forEach((w) => { if (wkDays(w)[wd - 1]) items.push({ time: wkTimes(w)[wd - 1] || w.time, label: w.name, link: w.link, sub: 'hebdo' }); });
+    items.sort((a, b) => XL.timeMinutes(a.time) - XL.timeMinutes(b.time));
+    const nowM = n.getHours() * 60 + n.getMinutes(); let nowIdx = -1;
+    if (wd === todayWd) items.forEach((it, i) => { if (XL.timeMinutes(it.time) <= nowM) nowIdx = i; });
+    items.forEach((it, i) => { it.now = i === nowIdx; it.past = nowIdx >= 0 && i < nowIdx; });
+    const line = (it) => `<div class="ti ${it.now ? 'now' : ''} ${it.past ? 'past' : ''}">
+        <time>${esc(it.time || '—')}</time><span class="pt"></span>
+        <span class="lab">${it.now ? '<b>En ce moment</b>' : ''}${esc(it.label)}${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</span>
+        <span class="acts">${it.sport ? sportBtn(wd) : ''}${linkBtn(it.link)}</span></div>`;
+    return `${header('Planning')}
+      <div class="seg" role="tablist">${DAYS_SHORT.map((l, i) => `<button role="tab" aria-label="${DAYS_LONG[i]}" class="${wd === i + 1 ? 'on' : ''} ${todayWd === i + 1 ? 'today' : ''}" data-act="planday" data-d="${i + 1}">${l}</button>`).join('')}</div>
+      <p class="plan-date">${DAYS_LONG[wd - 1]} ${date.getDate()} ${MONTHS_LOWER[date.getMonth()]}${wd === todayWd ? " · aujourd'hui" : ''}</p>
+      ${items.length ? groupByMoment(items).map((g) => `<div class="sec">${esc(g.name)}</div><div class="card">${g.items.map(line).join('')}</div>`).join('')
+        : '<div class="card" style="margin-top:14px"><div class="empty">Rien de planifié ce jour-là.</div></div>'}`;
+  }
+
+  /* ---------- Aujourd'hui ---------- */
+  function todayItems(t, st, d) {
+    const wd = t.weekdays[d - 1];
+    return st.habits.filter((h) => h.planned[wd - 1]).map((h) => ({ attrs: `data-act="toggle" data-row="${h.row}" data-day="${d}"`, addr: XL.numToCol(t.cols.day1 + d - 1) + h.row, name: h.name, domain: h.domain, link: h.link, time: h.times[wd - 1] || h.time, done: h.checks[d - 1], fallback: h.section, sport: isSportLine(h.name) ? sessionOf(wd) : null }))
+      .concat(extrasOn(t, d).map((x) => ({ attrs: extraAttrs(x), addr: x.addr, name: x.name, domain: x.domain, link: x.link, time: x.time, done: x.done, tag: x.tag })))
+      .sort((a, b) => XL.timeMinutes(a.time) - XL.timeMinutes(b.time));
+  }
+  const habitRow = (t, it, wd) => `<div role="button" tabindex="0" class="row ${it.done ? 'done' : ''}" ${it.attrs} aria-pressed="${it.done}">
+      ${domIcon(it.domain)}
+      <span class="tx"><b>${esc(it.name)}${waitTag(t, it.addr)}</b><small>${esc([it.time, it.sport ? sessionLabel(it.sport) : it.domain, it.tag].filter(Boolean).join(' · '))}</small></span>
+      ${it.sport ? sportBtn(wd) : ''}${linkBtn(it.link)}
+      <span class="check">${ICON.check}</span></div>`;
+
+  function vToday(t, st) {
+    if (S.day == null || S.day > t.daysInMonth) S.day = todayInMonth(t) || 1;
+    const d = S.day, wd = t.weekdays[d - 1], tday = todayInMonth(t);
+    const planned = st.habits.filter((h) => h.planned[wd - 1]);
+    const unplanned = st.habits.filter((h) => !h.planned[wd - 1]);
+    const doneN = planned.filter((h) => h.checks[d - 1]).length;
+    const v = planned.length ? doneN / planned.length : 0;
+    const strip = t.weekdays.map((w, i) => {
+      const n = i + 1, sc = st.dayScore(n);
+      return `<button class="day ${n === d ? 'sel' : ''} ${n === tday ? 'today' : ''}" data-act="pickday" data-day="${n}" aria-label="${DAYS_LONG[w - 1]} ${n}"><small>${DAYS_SHORT[w - 1]}</small><b class="num">${n}</b><div class="bar"><span style="width:${isFuture(t, n) ? 0 : Math.round(sc * 100)}%"></span></div></button>`;
+    }).join('');
+    const items = todayItems(t, st, d);
+    const un = unplanned.map((h) => ({ attrs: `data-act="toggle" data-row="${h.row}" data-day="${d}"`, addr: XL.numToCol(t.cols.day1 + d - 1) + h.row, name: h.name, domain: h.domain, link: h.link, time: h.time, done: h.checks[d - 1] }));
+    const label = d === tday ? "Aujourd'hui" : `${DAYS_LONG[wd - 1]} ${d}`;
+    return `${header(label)}
+      <div class="days" id="days">${strip}</div>
+      <div class="card hero">${ring(v, `<div class="big num">${doneN}</div><div class="small">sur ${planned.length}</div>`)}
+        <div class="msg">${dayMsg(v, planned.length)}</div><div class="sub">${DAYS_LONG[wd - 1]} ${d} ${MONTHS_LOWER[t.monthIdx]}${isFuture(t, d) ? ' · à venir' : ''}</div></div>
+      ${groupByMoment(items).map((g) => `<div class="sec">${esc(g.name)}</div><div class="card">${g.items.map((it) => habitRow(t, it, wd)).join('')}</div>`).join('')}
+      ${!items.length ? '<div class="card" style="margin-top:14px"><div class="empty">Aucune habitude prévue ce jour-là.</div></div>' : ''}
+      ${un.length ? `<div class="card disclose"><button class="row noicon" data-act="unplanned"><span class="tx"><b>${S.showUnplanned ? 'Masquer' : 'Afficher'} les habitudes non prévues</b></span><span class="val">${un.length}</span>${ICON.chev}</button></div>
+        ${S.showUnplanned ? `<div class="card" style="margin-top:12px">${un.map((it) => habitRow(t, it, wd)).join('')}</div>` : ''}` : ''}`;
+  }
+
+  /* ---------- Mois ---------- */
+  function vMonth(t, st) {
+    const tday = todayInMonth(t);
+    const bars = t.weekdays.map((_, i) => { const n = i + 1, fut = isFuture(t, n), sc = st.dayScore(n); return `<div class="${fut ? 'future' : ''} ${n === tday ? 'today' : ''}" style="height:${fut ? 4 : Math.max(3, sc * 100)}%"></div>`; }).join('');
+    const statRow = (label, a, b, ico) => `<div class="row static">${ico}<span class="tx"><b>${label}</b></span><span class="val num">${a} / ${b}</span></div>`;
+    return `${header(`${t.monthName} ${t.year}`, { titleBtn: true })}
+      <div class="card hero">${ring(st.global, `<div class="big num">${Math.round(st.global * 100)} %</div><div class="small">progression</div>`)}
+        <div class="msg">${globalMsg(st.global)}</div></div>
+      <div class="sec">Ce mois-ci</div>
+      <div class="card">${statRow('Habitudes quotidiennes', st.dailyDone, st.dailyObj, tinyIcon('var(--strong)', ICON.today))}${statRow('Habitudes hebdomadaires', st.weeklyDone, st.weeklyObj, tinyIcon('var(--accent)', ICON.goals))}${statRow('À faire ce mois-ci', st.monthlyDone, t.monthly.length, tinyIcon('var(--graph)', ICON.tick))}</div>
+      <div class="sec">Par domaine</div>
+      <div class="card">${st.domains.map((d) => `<div class="row static">${domIcon(d.name)}<span class="tx"><b>${d.name}</b>${gauge(d.value, color(d.name))}</span><span class="val num">${P(d.value)}</span></div>`).join('')}</div>
+      <div class="sec">Progression quotidienne</div>
+      <div class="card"><div class="chart" aria-hidden="true">${bars}</div><div class="axis"><span>1</span><span>${Math.ceil(t.daysInMonth / 2)}</span><span>${t.daysInMonth}</span></div></div>
+      ${goalsSections(t)}
+      <div class="sec">Chaque habitude</div>
+      <div class="card">${st.habits.map((h) => { const v = pct(h.done, h.objective); return `<button class="row" data-act="habit" data-row="${h.row}">${domIcon(h.domain)}
+        <span class="tx"><b>${esc(h.name)}</b><small>${h.objective ? esc([h.time, habitMsg(v)].filter(Boolean).join(' · ')) : 'Aucun jour prévu'}</small>${h.objective ? gauge(v, color(h.domain)) : ''}</span>
+        <span class="val num">${h.objective ? h.done + ' / ' + h.objective : '—'}</span>${ICON.chev}</button>`; }).join('')}</div>`;
+  }
+
+  /* ---------- Objectifs ---------- */
+  function goalsSections(t) {
+    const tday = todayInMonth(t); const curWeek = tday ? Math.min(5, Math.ceil(tday / 7)) : 0;
+    const when = (w) => wkDays(w).map((on, i) => (on ? DAYS_LONG[i] + ((wkTimes(w)[i] || w.time) ? ' ' + (wkTimes(w)[i] || w.time) : '') : '')).filter(Boolean).join(', ') || w.time;
+    return `<div class="sec">Habitudes hebdomadaires</div>
+      ${t.weekly.length ? t.weekly.map((w) => `<div class="card"><div class="row static">${domIcon(w.domain)}<span class="tx"><b>${esc(w.name)}</b><small>${esc([w.domain, when(w)].filter(Boolean).join(' · '))}</small></span>${linkBtn(w.link)}<span class="val num">${w.weeks.filter(Boolean).length} / ${w.objective}</span></div>
+        <div class="weeks">${w.weeks.map((on, i) => `<button class="wk ${on ? 'on' : ''} ${i + 1 === curWeek ? 'cur' : ''}" data-act="week" data-row="${w.row}" data-w="${i}" aria-pressed="${on}" aria-label="Semaine ${i + 1}">S${i + 1}${waitTag(t, t.cols.week[i] + w.row) ? ' ·' : ''}</button>`).join('')}</div></div>`).join('')
+        : '<div class="card"><div class="empty">Aucune habitude hebdomadaire dans le fichier.</div></div>'}
+      <div class="sec">À faire ce mois-ci</div>
+      <div class="card">${t.monthly.length ? t.monthly.map((m) => `<div role="button" tabindex="0" class="row ${m.done ? 'done' : ''}" data-act="monthly" data-row="${m.row}" aria-pressed="${m.done}">${domIcon(m.domain)}
+        <span class="tx"><b>${esc(m.name)}${waitTag(t, t.cols.monthDone + m.row)}</b><small>${m.date ? `${DAYS_LONG[t.weekdays[m.date - 1] - 1]} ${m.date} ${MONTHS_LOWER[t.monthIdx]}${m.time ? ' · ' + m.time : ''}` : 'Pas de date prévue'}</small></span>
+        ${linkBtn(m.link)}<span class="check">${ICON.check}</span></div>`).join('') : '<div class="empty">Rien de prévu ce mois-ci.</div>'}</div>`;
+  }
+
+
+  /* ---------- Programme sportif ---------- */
+  function vProgram(t, st) {
+    const sp = S.model && S.model.sport; const todayWd = XL.excelWeekday(now());
+    const sportLine = t.habits.find((h) => isSportLine(h.name));
+    const daily = st.habits.filter((h) => XL.norm(h.domain) === 'sport' && !isSportLine(h.name));
+    const when = (h) => { const n = h.planned.filter(Boolean).length; return n === 7 ? 'Tous les jours' : h.planned.map((p, i) => (p ? DAYS_SHORT_FULL[i] : '')).filter(Boolean).join(', '); };
+    const videoBtn = (url) => (url ? `<a class="mini" href="${esc(url)}" target="_blank" rel="noopener" data-act="link">${ICON.play}<span>Vidéo</span></a>` : '');
+    const quot = daily.length ? `<div class="sec">Quotidien</div><div class="card">${daily.map((h) => `<div class="row static">${domIcon(h.domain)}<span class="tx"><b>${esc(h.name)}</b><small>${esc([when(h), h.time].filter(Boolean).join(' · '))}</small></span>${videoBtn(h.link)}</div>`).join('')}</div>` : '';
+    let week = '';
+    if (sp) {
+      week = `<div class="sec">Ma semaine</div><div class="card">${[1, 2, 3, 4, 5, 6, 7].map((wd) => {
+        const d = sp.days[wd] || {}; const rest = !d.session || XL.norm(d.session) === 'repos';
+        const time = sportLine && sportLine.planned[wd - 1] ? sportLine.times[wd - 1] || sportLine.time : '';
+        const sub = rest ? (d.goal || 'Récupération') : [d.duration && d.duration !== '—' ? d.duration : '', time].filter(Boolean).join(' · ');
+        const badge = `<span class="wdb ${rest ? 'rest' : ''}">${DAYS_SHORT_FULL[wd - 1]}</span>`;
+        const tag = wd === todayWd ? '<span class="todaytag">Aujourd\'hui</span>' : '';
+        return rest ? `<div class="row static ${wd === todayWd ? 'hl' : ''} restrow">${badge}<span class="tx"><b>${esc(d.session || 'Repos')}</b><small>${esc(sub)}</small></span>${tag}</div>`
+          : `<button class="row ${wd === todayWd ? 'hl' : ''}" data-act="sport" data-wd="${wd}">${badge}<span class="tx"><b>${esc(d.session)}</b><small>${esc(sub)}</small></span>${tag}${ICON.chev}</button>`;
+      }).join('')}</div>`;
+    } else week = '<div class="card"><div class="empty">Pas d\'onglet « Programme sportif » dans le fichier.</div></div>';
+    return `${header('Programme sportif', { status: false })}${quot}${week}`;
+  }
+
+  /* ---------- Écrans de détail ---------- */
+  function vHabit(t, st) {
+    const h = st.habits.find((x) => x.row === S.detail.row); if (!h) { S.detail = null; return vMonth(t, st); }
+    const first = t.weekdays[0], tday = todayInMonth(t), cells = [];
+    for (let i = 1; i < first; i++) cells.push('<span></span>');
+    t.weekdays.forEach((wd, i) => {
+      const n = i + 1, on = h.checks[i], planned = h.planned[wd - 1];
+      cells.push(`<button class="${on ? 'done' : ''} ${!planned && !on ? 'off' : ''} ${n === tday ? 'today' : ''} num" data-act="toggle" data-row="${h.row}" data-day="${n}" aria-pressed="${on}" aria-label="${n} ${MONTHS_LOWER[t.monthIdx]}">${n}</button>`);
+    });
+    const v = pct(h.done, h.objective);
+    return `${header(h.name, { back: t.monthName })}
+      <div class="card hero">${ring(v, `<div class="big num">${h.done}</div><div class="small">sur ${h.objective}</div>`)}
+        <div class="msg">${h.objective ? habitMsg(v) : 'Aucun jour prévu ce mois-ci'}</div><div class="sub">${esc([prettySection(h.section), h.domain, h.time].filter(Boolean).join(' · '))}</div></div>
+      <div class="sec">${t.monthName} ${t.year}</div>
+      <div class="card"><div class="cal">${DAYS_SHORT.map((l) => `<span class="hd">${l}</span>`).join('')}${cells.join('')}</div>
+        <div class="legend"><span><i style="background:var(--strong)"></i>Fait</span><span><i style="box-shadow:inset 0 0 0 1.5px #E6D6D3"></i>Prévu</span><span><i style="background:var(--off-bg)"></i>Pas prévu</span></div></div>
+      ${h.link ? `<div class="card" style="margin-top:12px"><a class="row" href="${esc(h.link)}" target="_blank" rel="noopener" data-act="link">${tinyIcon('var(--accent)', ICON.play)}<span class="tx"><b>Ouvrir le lien</b><small>${esc(h.link.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40))}…</small></span>${ICON.chev}</a></div>` : ''}`;
+  }
+
+  function vSport() {
+    const sp = S.model.sport; const d = sp && sp.days[S.detail.wd]; if (!d) { S.detail = null; return ''; }
+    const key = XL.norm(d.session);
+    const tip = Object.entries(sp.tips || {}).find(([k]) => key.startsWith(k) || k.startsWith(key.split(' ')[0]));
+    return `${header(d.session, { back: S.detail.from, status: false })}
+      <p class="plan-date" style="margin-top:-6px">${esc([DAYS_LONG[S.detail.wd - 1], d.intro || [d.duration !== '—' ? d.duration : '', d.goal].filter(Boolean).join(' · ')].filter(Boolean).join(' · '))}</p>
+      <div class="sec">Exercices</div>
+      ${d.exercises.length ? `<div class="card">${d.exercises.map((e, i) => `<div class="ex"><span class="exn num">${i + 1}</span><div><b>${esc(e.name)}</b>
+        <div class="exm">${esc([e.sets && e.sets !== '1' ? e.sets + ' × ' + e.reps : e.reps, e.rest && e.rest !== '—' ? 'repos ' + e.rest : ''].filter(Boolean).join(' · '))}</div>
+        ${e.tip ? `<div class="ext">${esc(e.tip)}</div>` : ''}</div></div>`).join('')}</div>` : '<div class="card"><div class="empty">Pas de détail pour cette séance dans le fichier.</div></div>'}
+      ${tip ? `<div class="sec">Pour progresser</div><div class="card"><div class="note">${esc(tip[1].text)}</div></div>` : ''}`;
+  }
+
+  function vSettings() {
+    const hm = S.loadedAt ? new Date(S.loadedAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+    const n = Object.values(S.pending).reduce((s, c) => s + Object.keys(c).length, 0);
+    const lockLbl = { none: 'Aucun', code: 'Code', faceid: 'Face ID' }[lockMode()];
+    return `${header('Réglages', { back: S.detail.from, gear: false, status: false })}
+      <div class="sec">Compte Microsoft</div>
+      <div class="card"><div class="row static">${tinyIcon('var(--strong)', ICON.user)}<span class="tx"><b>${esc((S.user && (S.user.name || S.user.mail)) || 'Connecté')}</b><small>${esc((S.user && S.user.mail) || '')}</small></span></div>
+        <div class="row static">${tinyIcon('var(--accent)', ICON.refresh)}<span class="tx"><b>Dernière lecture</b></span><span class="val">${hm}</span></div>
+        <div class="row static">${tinyIcon('var(--graph)', ICON.tick)}<span class="tx"><b>Cases en attente</b></span><span class="val num">${n}</span></div></div>
+      <button class="btn" data-act="refresh">Actualiser maintenant</button>
+      <div class="sec">Fichier</div>
+      <div class="card"><button class="row" data-act="choosefile">${tinyIcon('var(--strong)', ICON.file)}<span class="tx"><b>${esc((S.file && S.file.name) || '—')}</b><small>Choisir un autre fichier</small></span>${ICON.chev}</button></div>
+      <div class="sec">Avancé</div>
+      <div class="card"><div class="row static noicon" style="display:block"><span class="tx"><b>ID d'application (client)</b></span>
+        <input id="cid" class="field" style="background:var(--bg);margin:8px 0 4px" value="${esc(S.clientId)}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="ID d'application">
+        <small style="color:var(--muted);font-size:13px">Adresse de redirection à déclarer dans Azure :</small><div class="code">${esc(redirectUri())}</div></div></div>
+      <button class="btn sec2" data-act="savecid">Enregistrer l'ID</button>
+      <button class="btn danger" data-act="logout">${S.confirmLogout ? 'Touchez encore pour vous déconnecter' : 'Se déconnecter'}</button>
+      <p style="text-align:center;color:var(--muted);font-size:13px;margin-top:22px">Mes habitudes · v${VERSION}<br>Vos données restent entre l'iPhone et OneDrive.</p>`;
+  }
+
+  /* ---------- Installation, connexion, choix du fichier ---------- */
+  function vSetup() {
+    const step = !S.clientId ? 1 : !S.tokens ? 2 : 3;
+    let body = '';
+    if (step === 1) body = `
+      <div class="card"><ol class="steps"><li>Inscrivez l'application chez Microsoft (une seule fois, voir le guide).</li><li>Déclarez cette adresse de redirection, type « Application monopage » :<div class="code">${esc(redirectUri())}</div></li><li>Collez ici l'« ID d'application (client) ».</li></ol></div>
+      <input id="cid" class="field" style="margin-top:12px" placeholder="ex. 1a2b3c4d-…" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="ID d'application">
+      <button class="btn" data-act="savecid">Continuer</button>`;
+    else if (step === 2) body = `
+      <button class="btn" data-act="login">Se connecter avec Microsoft</button>
+      <button class="btn sec2" data-act="resetcid">Modifier l'ID d'application</button>`;
+    else if (S.browse) {
+      const st = S.browse.stack; const here = st.length ? st[st.length - 1].name : 'Mon OneDrive';
+      body = `${st.length ? `<button class="back" data-act="browseup" style="margin-bottom:6px">${ICON.back}<span>Retour</span></button>` : ''}
+      <div class="sec" style="margin-top:4px">${esc(here)}</div>
+      <div class="card">${S.browse.items == null ? '<div class="bigspin" style="margin:24px auto"></div>'
+        : S.browse.items.length ? S.browse.items.map((f) => f.folder
+          ? `<button class="row" data-act="browsein" data-id="${esc(f.id)}" data-name="${esc(f.name)}">${tinyIcon('var(--accent)', ICON.folder)}<span class="tx"><b>${esc(f.name)}</b><small>${f.folder.childCount != null ? f.folder.childCount + ' élément(s)' : 'Dossier'}</small></span>${ICON.chev}</button>`
+          : `<button class="row" data-act="pickfile" data-id="${esc(f.id)}" data-name="${esc(f.name)}">${tinyIcon('var(--strong)', ICON.file)}<span class="tx"><b>${esc(f.name)}</b><small>Fichier Excel</small></span><span class="val" style="color:var(--accent)">Choisir</span></button>`).join('')
+        : '<div class="empty">Aucun dossier ni fichier Excel ici.</div>'}</div>
+      <button class="btn sec2" data-act="findfiles">Revenir à la recherche</button>`;
+    } else body = `
+      <div class="card">${S.files == null ? '<div class="bigspin" style="margin:24px auto 8px"></div><div class="empty" style="padding-top:0">Recherche de vos fichiers Excel…</div>'
+        : S.files.length ? S.files.map((f) => `<button class="row" data-act="pickfile" data-id="${esc(f.id)}" data-name="${esc(f.name)}">${tinyIcon('var(--strong)', ICON.file)}<span class="tx"><b>${esc(f.name)}</b><small>${esc(decodeURIComponent((f.parentReference && f.parentReference.path || '').replace(/^\/drive\/root:?/, '')) || 'Mon OneDrive')}</small></span>${ICON.chev}</button>`).join('')
+        : `<div class="empty">La recherche n'a trouvé aucun fichier Excel. Parcourez vos dossiers.</div>`}</div>
+      <button class="btn" data-act="browse">Parcourir mon OneDrive</button>
+      <button class="btn sec2" data-act="findfiles">Rechercher à nouveau</button>`;
+    if (step === 3) body += `<p style="text-align:center;color:var(--muted);font-size:13px;margin-top:18px">Connecté : ${esc((S.user && (S.user.mail || S.user.name)) || 'compte Microsoft')}<br><button data-act="logout" style="color:var(--bad);font-weight:600;margin-top:8px">${S.confirmLogout ? 'Touchez encore pour changer de compte' : 'Changer de compte'}</button></p>`;
+    const titles = ['', 'Bienvenue', 'Connexion', 'Votre fichier'];
+    return `<div class="welcome"><img src="icon.png" alt=""><h1>${titles[step]}</h1><p>${step === 3 ? 'Choisissez votre fichier de suivi d’habitudes.' : 'Votre suivi d’habitudes, relié à votre fichier Excel sur OneDrive.'}</p></div>
+      ${S.setupError ? `<div class="banner">${esc(S.setupError)}</div>` : ''}${body}`;
+  }
+
+  function vLoading() {
+    const long = S.loadStarted && Date.now() - S.loadStarted > 15000;
+    const btns = (list) => list.map(([act, label, cls]) => `<button class="btn ${cls || 'sec2'}" data-act="${act}">${label}</button>`).join('');
+    if (S.needLogin) return `<div class="welcome"><img src="icon.png" alt=""><h1>Reconnexion</h1><p>Votre connexion Microsoft a expiré (elle dure environ 24 h). Reconnectez-vous pour charger votre fichier.</p></div>${btns([['login', 'Se reconnecter', ' '], ['choosefile', 'Choisir un autre fichier']])}`;
+    if (S.loadError) return `<div class="welcome"><img src="icon.png" alt=""><h1>Chargement impossible</h1><p>${esc(S.loadError.msg)}</p></div>
+      ${S.loadError.detail ? `<div class="code" style="text-align:center">${esc(S.loadError.detail)}</div>` : ''}
+      ${btns([['refresh', 'Réessayer', ' '], ['choosefile', 'Choisir un autre fichier'], ['login', 'Se reconnecter']])}
+      <p style="text-align:center;color:var(--muted);font-size:13px;margin-top:16px">Fichier : ${esc((S.file && S.file.name) || '—')}</p>`;
+    if (!long) { clearTimeout(render.lt); render.lt = setTimeout(render, 15500); }
+    return `<div class="bigspin"></div><div class="empty" style="padding-top:0">${esc(S.loadStep || 'Chargement de votre fichier…')}</div>
+      ${long ? `<p style="text-align:center;color:var(--muted);font-size:15px">C'est plus long que prévu.</p>${btns([['refresh', 'Réessayer', ' '], ['choosefile', 'Choisir un autre fichier']])}` : ''}`;
+  }
+
+  /* ---------- Feuilles, menu, verrouillage ---------- */
+  function sheetHtml(title, left, right, body, opts = {}) {
+    return `<div class="sheet-bg" data-act="sheetbg"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}" data-stop="1"><div class="grab"></div>
+      <div class="sheet-h"><button class="l" data-act="sheetcancel">${left}</button><span class="c">${esc(title)}</span>${right ? `<button class="r" data-act="${opts.rightAct}" ${opts.disabled ? 'disabled' : ''}>${opts.busy ? '<span class="spin"></span>' : right}</button>` : '<span></span>'}</div>${body}</div></div>`;
+  }
+  function vSheet(t, st) {
+    const sh = S.sheet2; if (!sh) return '';
+    if (sh.type === 'quick') {
+      const d = todayInMonth(t);
+      if (!d) return sheetHtml('Cocher', 'Annuler', '', `<div class="card"><div class="empty">L'onglet du mois en cours n'est pas affiché. Choisissez-le dans l'onglet Mois.</div></div>`);
+      const nowMoment = momentOf(`${now().getHours()}h${String(now().getMinutes()).padStart(2, '0')}`);
+      const items = todayItems(t, st, d).filter((it) => !it.done);
+      const groups = groupByMoment(items).sort((a, b) => (b.name === nowMoment) - (a.name === nowMoment));
+      const sel = sh.sel || {};
+      const body = items.length ? groups.map((g) => `<div class="sec">${g.name === nowMoment ? 'Maintenant · ' : ''}${esc(g.name)}</div><div class="card">${g.items.map((it) => `<button class="row ${sel[it.addr] ? 'on' : ''}" data-act="qsel" data-addr="${it.addr}" aria-pressed="${!!sel[it.addr]}">${domIcon(it.domain)}<span class="tx"><b>${esc(it.name)}</b><small>${esc([it.time, it.tag].filter(Boolean).join(' · '))}</small></span><span class="check">${ICON.check}</span></button>`).join('')}</div>`).join('')
+        : '<div class="card"><div class="empty">Tout est coché pour aujourd’hui 🎉</div></div>';
+      return sheetHtml('Cocher', 'Annuler', 'OK', body, { rightAct: 'qok', disabled: !Object.keys(sel).length || sh.busy, busy: sh.busy });
+    }
+    if (sh.type === 'lockmenu') {
+      const m = lockMode();
+      const opt = (k, label, sub) => `<button class="row noicon" data-act="lockset" data-k="${k}"><span class="tx"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span>${m === k ? `<span style="color:var(--accent)">${ICON.tick.replace('<svg', '<svg width="20" height="20"')}</span>` : ''}</button>`;
+      return sheetHtml('Verrouillage', 'Fermer', '', `<div class="card">${opt('none', 'Aucun', '')}${opt('code', 'Code à 4 chiffres', 'Demandé à l’ouverture et au retour après 30 s')}${opt('faceid', 'Face ID', 'Avec le code en secours')}</div>`);
+    }
+    if (sh.type === 'newcode') {
+      return sheetHtml(sh.step === 2 ? 'Confirmez le code' : 'Nouveau code', 'Annuler', '', `<div style="display:flex;flex-direction:column;align-items:center;padding:10px 0 6px">${padHtml(sh.entry || '', sh.shake, 'newcode')}</div>`);
+    }
+    return '';
+  }
+  function vMonthsMenu() {
+    if (!S.monthsMenu) return '';
+    const trackers = S.model.trackers;
+    return `<div class="pop-bg" data-act="closepop"><div class="pop" style="top:${S.monthsMenu.top}px;left:${S.monthsMenu.left}px" role="menu">${trackers.map((tr) => `<button class="row noicon" role="menuitemradio" aria-checked="${tr.sheetName === S.sheet}" data-act="pickmonth" data-s="${esc(tr.sheetName)}"><span class="tx"><b>${tr.monthName}${tr.sheetName !== tr.monthName ? ` <small style="display:inline">· ${esc(tr.sheetName)}</small>` : ''}</b></span>${tr.sheetName === S.sheet ? ICON.tick.replace('<svg', '<svg width="18" height="18"') : ''}</button>`).join('')}</div></div>`;
+  }
+  const padHtml = (entry, shake, ctx) => `<div class="dots ${shake ? 'shake' : ''}" aria-label="${entry.length} chiffres saisis">${[0, 1, 2, 3].map((i) => `<i class="${i < entry.length ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-act="digit" data-ctx="${ctx}" data-n="${n}">${n}</button>`).join('')}
+    ${ctx === 'lock' && lockMode() === 'faceid' ? `<button class="txt" data-act="faceid">Face ID</button>` : '<span></span>'}<button data-act="digit" data-ctx="${ctx}" data-n="0">0</button><button class="txt" data-act="digitdel" data-ctx="${ctx}" aria-label="Effacer">Effacer</button></div>`;
+  function vLock() {
+    return `<div class="lock" role="dialog" aria-modal="true" aria-label="Application verrouillée"><img src="icon.png" alt=""><h2>Entrez votre code</h2>${padHtml(S.lockEntry || '', S.lockShake, 'lock')}
+      <button class="forgot" data-act="forgot">${S.confirmForgot ? 'Touchez encore : vous serez déconnecté(e), vos données restent dans l’Excel' : 'Code oublié ?'}</button></div>`;
+  }
+
+  /* ---------- Rendu ---------- */
+  const app = document.getElementById('app');
+  function setSync(s, msg) { S.sync = s; S.syncMsg = msg || ''; }
+  function toast(msg, ms = 2600) { S.toast = msg; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { S.toast = ''; render(); }, ms); }
+
+  function render() {
+    const setup = !S.clientId || (!S.tokens && !S.model) || !S.file;
+    const t = !setup && T();
+    let main = '', tabs = true;
+    if (setup) { main = vSetup(); tabs = false; }
+    else if (!t) { main = vLoading(); tabs = false; }
+    else {
+      const st = stats(t);
+      if (S.detail && S.detail.type === 'habit') main = vHabit(t, st);
+      else if (S.detail && S.detail.type === 'sport') main = vSport() || (({ today: vToday, month: vMonth, program: vProgram, plan: vPlan })[S.view] || vPlan)(t, st);
+      else if (S.detail && S.detail.type === 'settings') main = vSettings();
+      else main = (({ today: vToday, month: vMonth, program: vProgram, plan: vPlan })[S.view] || vPlan)(t, st);
+      if (S.needLogin) main = main.replace('<div class="status', `<div class="banner">Connexion Microsoft expirée.<button data-act="login">Se reconnecter</button></div><div class="status`);
+    }
+    const days = document.getElementById('days'); const keepX = days ? days.scrollLeft : null;
+    const st2 = t ? stats(t) : null;
+    app.innerHTML = `<div id="scroller"><main class="content ${tabs ? '' : 'notabs'}">${main}</main></div>
+      ${tabs ? `<nav class="tabs" aria-label="Onglets">${[['plan', 'Planning'], ['today', "Aujourd'hui"], ['month', 'Mois'], ['program', 'Programme sportif']].map(([v, l]) => v === 'plus'
+        ? `<button class="plus" data-act="quick" aria-label="Cocher une habitude">${ICON.plus}</button>`
+        : `<button class="${S.view === v && !S.detail ? 'on' : ''}" data-act="tab" data-v="${v}" aria-label="${l}">${ICON[v]}<span>${l}</span></button>`).join('')}</nav>` : ''}
+      ${t && S.sheet2 ? vSheet(t, st2) : ''}${t && S.monthsMenu ? vMonthsMenu() : ''}
+      <div class="ptr" id="ptr"><span class="spin"></span></div>
+      ${S.toast ? `<div class="toast" role="alert">${esc(S.toast)}</div>` : ''}${S.locked ? vLock() : ''}`;
+    const sc = document.getElementById('scroller');
+    sc.scrollTop = render.scrollTo != null ? render.scrollTo : render.lastTop || 0; render.scrollTo = null;
+    sc.addEventListener('scroll', () => { render.lastTop = sc.scrollTop; }, { passive: true });
+    const nd = document.getElementById('days');
+    if (nd) {
+      if (keepX != null && !render.center) nd.scrollLeft = keepX;
+      else { const sel = nd.querySelector('.sel'); if (sel) nd.scrollLeft = sel.offsetLeft - nd.clientWidth / 2 + sel.clientWidth / 2; render.center = false; }
+    }
+    bindPull(sc);
+  }
+
+  /* ---------- Tirer pour actualiser ---------- */
+  let pull = null;
+  function bindPull(sc) {
+    sc.addEventListener('touchstart', (e) => { if (sc.scrollTop <= 0 && !S.locked && !S.sheet2) pull = { y: e.touches[0].clientY, d: 0 }; }, { passive: true });
+    sc.addEventListener('touchmove', (e) => {
+      if (!pull) return; pull.d = Math.max(0, e.touches[0].clientY - pull.y);
+      const p = document.getElementById('ptr'); if (!p) return;
+      p.style.opacity = Math.min(1, pull.d / 64); p.style.transform = `translateY(${Math.min(pull.d, 90) * 0.6}px) rotate(${pull.d * 3}deg)`;
+    }, { passive: true });
+    sc.addEventListener('touchend', async () => {
+      if (!pull) return; const go = pull.d > 64; pull = null;
+      const p = document.getElementById('ptr');
+      if (!go) { if (p) { p.style.opacity = 0; p.style.transform = ''; } return; }
+      if (p) { p.style.transform = 'translateY(38px)'; p.style.opacity = 1; }
+      await refreshNow(true);
+    });
+  }
+  async function refreshNow(fromPull) {
+    S.loadError = null;
+    if (Object.keys(S.pending).length && T()) await flush(); else await load();
+    if (fromPull) toast(S.sync === 'ok' ? 'Données à jour' : S.sync === 'offline' ? 'Hors ligne : données du téléphone' : 'Actualisation impossible');
+  }
+
+  /* ---------- Verrouillage (code haché SHA-256, Face ID par clé d'accès) ---------- */
+  const lockMode = () => store.get('lockMode', 'none');
+  async function hash(code) {
+    let salt = store.get('lockSalt', ''); if (!salt) { salt = randomStr(12); store.set('lockSalt', salt); }
+    return b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + code)));
+  }
+  function lockNow() { return; if (lockMode() !== 'none' && store.get('lockHash', null)) { S.locked = true; S.lockEntry = ''; S.confirmForgot = false; } }
+  async function tryFaceId() {
+    const id = store.get('lockCred', null); if (!id || !window.PublicKeyCredential) return false;
+    try {
+      const raw = Uint8Array.from(atob(id.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((id.length + 3) % 4)), (c) => c.charCodeAt(0));
+      await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: raw }], userVerification: 'required', timeout: 60000 } });
+      S.locked = false; render(); return true;
+    } catch (e) { return false; }
+  }
+  async function setupFaceId() {
+    if (!window.PublicKeyCredential) { toast("Face ID n'est pas disponible ici."); return false; }
+    try {
+      const cred = await navigator.credentials.create({ publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'Mes habitudes', id: location.hostname },
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'mes-habitudes', displayName: 'Mes habitudes' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000 } });
+      store.set('lockCred', b64url(cred.rawId)); return true;
+    } catch (e) { toast("Face ID n'a pas pu être activé."); return false; }
+  }
+  async function digit(ctx, n) {
+    if (ctx === 'lock') {
+      if ((S.lockEntry || '').length >= 4) return;
+      S.lockEntry = (S.lockEntry || '') + n; S.lockShake = false; render();
+      if (S.lockEntry.length === 4) {
+        if ((await hash(S.lockEntry)) === store.get('lockHash', '')) { S.locked = false; S.lockEntry = ''; render(); }
+        else { S.lockShake = true; S.lockEntry = ''; render(); setTimeout(() => { S.lockShake = false; }, 450); }
+      }
+      return;
+    }
+    const sh = S.sheet2; if (!sh || sh.type !== 'newcode' || (sh.entry || '').length >= 4) return;
+    sh.entry = (sh.entry || '') + n; sh.shake = false; render();
+    if (sh.entry.length < 4) return;
+    if (sh.step !== 2) { sh.first = sh.entry; sh.entry = ''; sh.step = 2; setTimeout(render, 150); return; }
+    if (sh.entry !== sh.first) { sh.entry = ''; sh.step = 1; sh.first = ''; sh.shake = true; render(); toast('Les deux codes ne sont pas identiques.'); return; }
+    store.set('lockHash', await hash(sh.entry));
+    let mode = 'code';
+    if (sh.then === 'faceid' && (await setupFaceId())) mode = 'faceid';
+    store.set('lockMode', mode); S.sheet2 = null; toast(mode === 'faceid' ? 'Face ID activé' : 'Code activé'); render();
+  }
+
+  /* ---------- Coche rapide (bouton +) ---------- */
+  async function quickOk() {
+    const t = T(), sh = S.sheet2; if (!t || !sh || !sh.sel) return;
+    sh.busy = true; render();
+    for (const addr of Object.keys(sh.sel)) (S.pending[t.sheetName] = S.pending[t.sheetName] || {})[addr] = 'x';
+    store.set('pending', S.pending); applyPendingTo(S.model); store.set('model', S.model);
+    clearTimeout(flushTimer);
+    const idle = async () => { while (flushing) await new Promise((r) => setTimeout(r, 120)); };
+    await idle(); await flush(); await idle();
+    S.sheet2 = null;
+    toast(S.sync === 'ok' ? 'Coché dans l’Excel' : 'Gardé sur le téléphone, envoyé au retour du réseau');
+  }
+
+  /* ---------- Actions ---------- */
+  function openDetail(d) { S.scrollMemo = render.lastTop || 0; S.detail = d; render.scrollTo = 0; render(); }
+  app.addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[role=button]')) { ev.preventDefault(); ev.target.click(); } });
+  app.addEventListener('click', async (ev) => {
+    const el = ev.target.closest('[data-act]'); if (!el) return;
+    const a = el.dataset.act;
+    if ((a === 'sheetbg' || a === 'closepop') && el !== ev.target && ev.target.closest('[data-stop], .pop')) return;
+    if (a !== 'logout' && S.confirmLogout) S.confirmLogout = false;
+    if (a !== 'forgot' && S.confirmForgot) S.confirmForgot = false;
+    const t = T();
+    switch (a) {
+      case 'tab': S.view = el.dataset.v; S.detail = null; render.scrollTo = 0; if (S.view === 'today') render.center = true; render(); break;
+      case 'back': { const m = S.scrollMemo; S.detail = null; render.scrollTo = m; render(); break; }
+      case 'settings': openDetail({ type: 'settings', from: { plan: 'Planning', today: "Aujourd'hui", month: 'Mois', program: 'Programme sportif' }[S.view] }); break;
+      case 'pickday': S.day = +el.dataset.day; render(); break;
+      case 'unplanned': S.showUnplanned = !S.showUnplanned; render(); break;
+      case 'toggle': {
+        const h = t.habits.find((x) => x.row === +el.dataset.row); const d = +el.dataset.day;
+        queueEdit(t.sheetName, XL.numToCol(t.cols.day1 + d - 1) + h.row, h.checks[d - 1] ? '' : 'x'); break;
+      }
+      case 'week': { const w = t.weekly.find((x) => x.row === +el.dataset.row); const i = +el.dataset.w; queueEdit(t.sheetName, t.cols.week[i] + w.row, w.weeks[i] ? '' : 'x'); break; }
+      case 'monthly': { const m = t.monthly.find((x) => x.row === +el.dataset.row); queueEdit(t.sheetName, t.cols.monthDone + m.row, m.done ? '' : 'x'); break; }
+      case 'habit': openDetail({ type: 'habit', row: +el.dataset.row }); break;
+      case 'sport': openDetail({ type: 'sport', wd: +el.dataset.wd, from: { plan: 'Planning', today: "Aujourd'hui", program: 'Programme sportif' }[S.view] || 'Retour' }); break;
+      case 'link': return; // le lien s'ouvre normalement
+      case 'planday': S.planDay = +el.dataset.d; render(); break;
+      case 'months': { const r = el.getBoundingClientRect(); S.monthsMenu = { top: r.bottom + 6, left: Math.max(16, r.left) }; render(); break; }
+      case 'closepop': S.monthsMenu = null; render(); break;
+      case 'pickmonth': S.sheet = el.dataset.s; store.set('sheet', S.sheet); S.day = null; S.monthsMenu = null; render(); break;
+      case 'quick': S.sheet2 = { type: 'quick', sel: {} }; render(); break;
+      case 'qsel': { const sel = S.sheet2.sel; if (sel[el.dataset.addr]) delete sel[el.dataset.addr]; else sel[el.dataset.addr] = 1; render(); break; }
+      case 'qok': quickOk(); break;
+      case 'sheetbg': case 'sheetcancel': S.sheet2 = null; render(); break;
+      case 'lockmenu': S.sheet2 = { type: 'lockmenu' }; render(); break;
+      case 'lockset': {
+        const k = el.dataset.k;
+        if (k === 'none') { ['lockMode', 'lockHash', 'lockCred'].forEach((x) => store.set(x, null)); S.sheet2 = null; toast('Verrouillage désactivé'); render(); }
+        else if (k === 'faceid' && store.get('lockHash', null) && lockMode() !== 'none') { if (await setupFaceId()) { store.set('lockMode', 'faceid'); toast('Face ID activé'); } S.sheet2 = null; render(); }
+        else { S.sheet2 = { type: 'newcode', step: 1, entry: '', then: k }; render(); }
+        break;
+      }
+      case 'digit': digit(el.dataset.ctx, el.dataset.n); break;
+      case 'digitdel': if (el.dataset.ctx === 'lock') S.lockEntry = (S.lockEntry || '').slice(0, -1); else if (S.sheet2) S.sheet2.entry = (S.sheet2.entry || '').slice(0, -1); render(); break;
+      case 'faceid': tryFaceId(); break;
+      case 'forgot':
+        if (!S.confirmForgot) { S.confirmForgot = true; render(); break; }
+        ['lockMode', 'lockHash', 'lockCred', 'tokens'].forEach((x) => store.set(x, null));
+        Object.assign(S, { locked: false, tokens: null, confirmForgot: false }); render(); break;
+      case 'refresh': refreshNow(false); break;
+      case 'savecid': {
+        const v = (document.getElementById('cid').value || '').trim();
+        if (!/^[0-9a-f-]{36}$/i.test(v)) { toast("L'ID doit ressembler à 1a2b3c4d-1234-… (36 caractères)."); break; }
+        if (v !== S.clientId) { S.clientId = v; store.set('clientId', v); S.tokens = null; store.set('tokens', null); }
+        S.setupError = ''; toast('ID enregistré'); render(); break;
+      }
+      case 'resetcid': S.clientId = ''; store.set('clientId', null); render(); break;
+      case 'login': store.set('silentTry', Date.now()); startLogin(false); break;
+      case 'logout':
+        if (!S.confirmLogout) { S.confirmLogout = true; render(); break; }
+        ['tokens', 'user', 'file', 'model', 'pending', 'sheet', 'loadedAt'].forEach((k) => store.set(k, null));
+        Object.assign(S, { tokens: null, user: null, file: null, model: null, pending: {}, sheet: null, view: 'plan', files: null, detail: null, confirmLogout: false });
+        location.assign(`${authBase()}/logout?post_logout_redirect_uri=${encodeURIComponent(redirectUri())}`); break;
+      case 'choosefile': S.file = null; S.files = null; S.browse = null; S.detail = null; store.set('file', null); render(); runFind(); break;
+      case 'findfiles': S.files = null; S.browse = null; render(); runFind(); break;
+      case 'browse': browse(null); break;
+      case 'browsein': browse({ id: el.dataset.id, name: el.dataset.name }); break;
+      case 'browseup': browse('up'); break;
+      case 'pickfile':
+        S.file = { id: el.dataset.id, name: el.dataset.name }; store.set('file', S.file); S.browse = null;
+        S.model = null; S.sheet = null; S.pending = {}; store.set('pending', {}); render(); load(); break;
+    }
+  });
+
+  async function runFind() {
+    try { S.files = await findFiles(); S.setupError = ''; }
+    catch (e) { if (e instanceof NeedLogin) return onNeedLogin(); S.files = []; S.setupError = e.userMsg || 'Impossible de lister vos fichiers OneDrive.'; }
+    const hab = S.files.filter((f) => /habitudes/i.test(f.name));
+    if (hab.length === 1 && !S.file) { S.file = { id: hab[0].id, name: hab[0].name }; store.set('file', S.file); load(); }
+    else if (!S.files.length && !S.setupError) { browse(null); return; }
+    render();
+  }
+
+  async function fetchUser() {
+    try { const me = await graphJson('/me'); S.user = { name: me.displayName, mail: me.mail || me.userPrincipalName }; store.set('user', S.user); } catch (e) { if (e instanceof NeedLogin) throw e; }
+  }
+
+  /* ---------- Démarrage ---------- */
+  window.addEventListener('online', () => { if (Object.keys(S.pending).length) flush(); else load(true); });
+  window.addEventListener('offline', () => { setSync('offline', 'Hors ligne'); render(); });
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 30000) lockNow();
+    if (S.file && S.tokens) {
+      if (Object.keys(S.pending).length) flush(); else if (Date.now() - S.loadedAt > 60000) load(true);
+    }
+    render.center = true; render();
+    if (S.locked && lockMode() === 'faceid') tryFaceId();
+  });
+  setInterval(() => { if (S.view === 'plan' && !S.detail && !S.sheet2 && !S.locked) render(); }, 60000);
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  (async function init() {
+    ['lockMode', 'lockHash', 'lockCred'].forEach((x) => store.set(x, null));
+    lockNow();
+    if (S.model) { setSync(navigator.onLine ? 'loading' : 'offline', navigator.onLine ? 'Synchronisation…' : 'Hors ligne'); render.center = true; }
+    render();
+    if (S.locked && lockMode() === 'faceid') tryFaceId();
+    try { await handleRedirect(); } catch (e) { S.setupError = 'Connexion impossible : ' + e.message; }
+    if (!S.clientId || !S.tokens) { render(); return; }
+    try {
+      if (!S.user) await fetchUser();
+      if (!S.file) { render(); await runFind(); return; }
+      render.center = true; await load(!!S.model);
+    } catch (e) { handleError(e); render(); }
+  })();
+})();
+</script>
+</body>
+</html>
